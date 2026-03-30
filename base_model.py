@@ -8,10 +8,10 @@ import pickle
 from abc import ABC, abstractmethod
 from typing import List, Tuple, Dict, Any
 import pandas as pd
-from sklearn.metrics import accuracy_score, f1_score, classification_report
 from sklearn.model_selection import train_test_split
 import re
-
+import json
+import random
 from models_config import DATASET
 
 class BaseQwenModel(ABC):
@@ -86,7 +86,7 @@ class BaseQwenModel(ABC):
                 data = [(row['Templates'], row['Label']) for _, row in df.iterrows()]
                 
                 # 将所有的image替换为空
-                data = [(re.sub(r'image', '', text), label) for text, label in data]
+                # data = [(re.sub(r'image', '', text), label) for text, label in data]
 
                 # 如果是随机采样，使用30%作为测试集
                 if sample_method == "random":
@@ -153,7 +153,25 @@ class BaseQwenModel(ABC):
             "f1": f1
         }
     
-
+    @staticmethod
+    def load_content(jsonl_path: str = os.path.join("data",DATASET,"cot_dataset_deepseek.jsonl"),sample_ratio=1) -> List[Tuple[str, str]]:
+        """从JSONL文件加载内容和Cot"""
+        data = []
+        with open(jsonl_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                try:
+                    item = json.loads(line.strip())
+                    content = item.get('content', '')
+                    label = item.get('cot', '')
+                    data.append((content, label))
+                except json.JSONDecodeError:
+                    print(f"无法解析JSON行: {line.strip()}")
+        # 抽样
+        if sample_ratio < 1.0:
+            data = random.sample(data, int(len(data) * sample_ratio))
+            print(f"抽样完成，使用了原始数据的 {sample_ratio*100:.1f}%")
+        print(f"从JSONL文件加载完成，样本数量: {len(data)}")
+        return data
     
 if __name__ == "__main__":
     # 测试数据加载功能

@@ -7,7 +7,7 @@ Qwen3 & Qwen 3.5模型配置文件
 DATASET = "Spirit" # 数据集名称（如BGL、HDFS,Spirit等）
 TEACHER_MODEL = "Qwen3-0.6B" # 教师模型名称（如Qwen3-0.6B、Qwen3-1.7B等）
 
-OLLAMA_MODEL_NAME = "modelscope.cn/Qwen/Qwen3-4B-GGUF:latest" # Ollama部署的大参数模型名称
+OLLAMA_MODEL_NAME = "modelscope.cn/Qwen/Qwen3-32B-GGUF:latest" # Ollama部署的大参数模型名称
 TEMPERATURE = 0 # Ollama生成温度，较低值有利于逻辑稳定性
 TOP_P = 0.8 # Ollama生成的top_p参数，控制生成的多样性
 
@@ -131,7 +131,7 @@ MODEL_PATHS = {
         "0.6B": f"./checkpoints/{DATASET}/qwen3_lora_0.6b_final",
         "0.8B": f"./checkpoints/{DATASET}/qwen3_5_lora_0.8b_final",
         "1.7B": f"./checkpoints/{DATASET}/qwen3_lora_1.7b_final",
-        "2B": f"./checkpoints/{DATASET}/qwen3_lora_2b_final",
+        "2B": f"./checkpoints/{DATASET}/qwen3_5_lora_2b_final",
         "2B_2": f"./checkpoints/{DATASET}/qwen3_5_lora_2b_final",
         "4B": f"./checkpoints/{DATASET}/qwen3_lora_4b_final",
         "4B Instruction": f"./checkpoints/{DATASET}/qwen3_lora_4b_instruction_final",
