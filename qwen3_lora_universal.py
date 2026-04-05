@@ -17,9 +17,9 @@ import re
 from typing import List, Tuple, Dict, Any
 import warnings
 from tqdm import tqdm
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, classification_report
 from datasets import Dataset
-
+from json_repair import repair_json
+import json
 # Unsloth 核心导入
 from unsloth import FastLanguageModel, is_bfloat16_supported
 from trl import SFTTrainer, SFTConfig
@@ -29,7 +29,11 @@ from transformers import (
 )
 
 from base_model import BaseQwenModel
-from models_config import *
+from Config import *
+# 提示词
+from Prompts import Zero_Shot_System_Instruction, USER_INSTRUCTION_TEMPLATE,Spirit_System_Instruction,System_Instruction
+
+
 
 early_stopping_callback = EarlyStoppingCallback(
     early_stopping_patience = 3,     # 如果评估损失不下降，我们将等待多少步
@@ -52,6 +56,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         self.model_size = model_size
         self.config = QWEN3_MODELS[model_size]
         self.model_name_hf = self.config["base_model"]
+        self.model_name = self.config["model_name"]
         super().__init__(f"Qwen3-{model_size}-LoRA-Unsloth")
         self.load_in_4bit = load_in_4bit
         
@@ -63,10 +68,11 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         # 系统的指令
         # self.SYSTEM_INSTRUCTION = SYSTEM_INSTRUCTION_V1
         # self.SYSTEM_INSTRUCTION = SYSTEM_INSTRUCTION_V2
-        self.SYSTEM_INSTRUCTION = SYSTEM_INSTRUCTION_V3
+        self.SYSTEM_INSTRUCTION = System_Instruction
         # 训练时的用户指令模板
         # self.TRAINING_USER_INSTRUCTION_TEMPLATE = USER_INSTRUCTION_TEMPLATE_V1
-        self.TRAINING_USER_INSTRUCTION_TEMPLATE = USER_INSTRUCTION_TEMPLATE_V2
+        # self.TRAINING_USER_INSTRUCTION_TEMPLATE = USER_INSTRUCTION_TEMPLATE_V2
+        self.TRAINING_USER_INSTRUCTION_TEMPLATE = USER_INSTRUCTION_TEMPLATE
         # 推理时的用户指令模板（与训练保持一致）
         self.INFERENCE_USER_INSTRUCTION_TEMPLATE = self.TRAINING_USER_INSTRUCTION_TEMPLATE
 
@@ -103,11 +109,11 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             },
             {
                 "role": "user",
-                "content": self.INFERENCE_USER_INSTRUCTION_TEMPLATE.format(text=text)
+                "content": self.INFERENCE_USER_INSTRUCTION_TEMPLATE.format(log_template_sequence=text)
             },
             {
                 "role": "assistant",
-                "content": f"{label}"
+                "content": f"{{\"status\": {label}}}"
             }
             ]
             full_text = self.tokenizer.apply_chat_template(
@@ -175,7 +181,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         print(f"  可训练比例：{trainable_params/total_params*100:.2f}%")
     
     
-    def train(self,train_data: List[Tuple[str, int]],eval_data: List[Tuple[str, int]],**kwargs):
+    def train(self,train_data: List[Tuple[str, int]],eval_data: List[Tuple[str, int]]=None,**kwargs):
         """训练模型（Unsloth 全流程）"""
         print(f"【开始训练】{self.model_name_hf}-LoRA（Unsloth 优化）")
         
@@ -190,19 +196,25 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         print(f"超参数：epochs={num_epochs}, batch_size={batch_size}, lr={learning_rate}, output_dir={output_dir}")
 
         train_dataset = self._create_instruction_data(train_data)
-        eval_dataset = self._create_instruction_data(eval_data)
+        tokenized_test_data = None
+        # eval_dataset 去重
+        if eval_data:
+            eval_data = list(set(eval_data))
+            eval_dataset = self._create_instruction_data(eval_data)
+            tokenized_test_data = eval_dataset.map(
+                self._tokenize_function,
+                batched=True,
+                remove_columns=eval_dataset.column_names
+            )
+        else:
+            print("⚠️ 未提供 eval_data，训练将不进行评估与早停。")
+
         tokenized_training_data = train_dataset.map(
             self._tokenize_function,
             batched=True,
             remove_columns=train_dataset.column_names
         )
-        tokenized_test_data = eval_dataset.map(
-            self._tokenize_function,
-            batched=True,
-            remove_columns=eval_dataset.column_names
-        )
-
-        training_args = SFTConfig(
+        training_args_kwargs = dict(
             output_dir=output_dir,
             num_train_epochs=num_epochs,
             per_device_train_batch_size=batch_size,
@@ -211,7 +223,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             lr_scheduler_type="cosine",
             warmup_steps=10,
             logging_steps=10,
-            save_steps=500,
+            save_steps=0.1,  # 每 10% 步数保存一次
             save_total_limit=10,
             fp16=not is_bfloat16_supported(),
             bf16=is_bfloat16_supported(),
@@ -221,15 +233,26 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             report_to=["swanlab"],
             resume_from_checkpoint=output_dir,
             disable_tqdm=False,  # 显示训练进度条
-            fp16_full_eval = True,         # 设置此项以减少内存使用
-            per_device_eval_batch_size = 2,# 增大此值会使用更多内存
-            eval_accumulation_steps = 4,   # 您可以增加此项来包含更大的 batch_size
-            eval_strategy = "steps",       # 每隔若干步或若干轮运行评估。
-            eval_steps = 50,                # 每多少训练步执行一次评估
-            load_best_model_at_end = True,       # 必须用于早停
-            metric_for_best_model = "eval_loss", # 我们希望根据其进行早停的度量
-            greater_is_better = False,           # 评估损失越低越好
         )
+
+        if tokenized_test_data is not None:
+            training_args_kwargs.update(
+                fp16_full_eval=True,
+                per_device_eval_batch_size=2,
+                eval_accumulation_steps=4, 
+                eval_strategy="steps", # 
+                eval_steps=50, # 每 50 步评估一次
+                load_best_model_at_end=True,
+                metric_for_best_model="eval_loss",
+                greater_is_better=False,
+            )
+        else:
+            training_args_kwargs.update(
+                eval_strategy="no",
+                load_best_model_at_end=False,
+            )
+
+        training_args = SFTConfig(**training_args_kwargs)
 
         trainer = SFTTrainer(
             model = self.model,
@@ -238,17 +261,14 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             train_dataset = tokenized_training_data,
             eval_dataset = tokenized_test_data,
         )
-        trainer.add_callback(early_stopping_callback) # 添加早停回调
+        if tokenized_test_data is not None:
+            trainer.add_callback(early_stopping_callback) # 添加早停回调
         print("【训练启动】Unsloth 加速微调中...")
         trainer.train()
         self.is_trained = True
         print(f"✓ {self.model_name_hf}-LoRA 训练完成（Unsloth）")
 
     def _parse_prediction(self, text: str) -> int:
-        """
-        从生成文本中解析预测标签。
-        优先提取明确的 0 或 1，若无法提取则默认返回 0。
-        """
         text = text.strip()
         # 尝试查找独立的 0 或 1
         match = re.search(r'\b([01])\b', text)
@@ -260,9 +280,31 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         if numbers:
             val = int(numbers[-1])
             return 1 if val >= 1 else 0
+        # 解析JSON格式的输出
+        json_result = self.parse_json_response(text)  # 尝试解析，虽然不一定成功，但可以触发修复机制
+        if isinstance(json_result, dict) and "status" in json_result:
+            try:
+                return int(json_result["status"])
+            except (TypeError, ValueError):
+                pass
         print(f"⚠️ 无法解析预测结果，默认返回 0。生成文本：{text}")
         return 0  # 默认负类
-
+    
+    @staticmethod
+    def parse_json_response(response: str) -> Dict[str, Any]:
+        """尝试解析模型输出的JSON结果，处理可能的格式问题"""
+        try:
+            # 先尝试直接解析
+            return json.loads(response)
+        except json.JSONDecodeError:
+            # 如果解析失败，尝试修复JSON格式
+            repaired_json = repair_json(response)
+            try:
+                return json.loads(repaired_json)
+            except json.JSONDecodeError:
+                print("无法解析模型输出的JSON结果，返回空字典")
+                return {}
+            
     def predict_single(self, text: str) -> Tuple[int, float]:
         """单条文本预测"""
         if self.model is None:
@@ -279,10 +321,9 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             },
             {
                 "role": "user",
-                "content": self.INFERENCE_USER_INSTRUCTION_TEMPLATE.format(text=text)
+                "content": self.INFERENCE_USER_INSTRUCTION_TEMPLATE.format(log_template_sequence=text)
             }
         ]
-
         
         instruction = self.tokenizer.apply_chat_template(
             messages, 
@@ -302,10 +343,11 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         with torch.no_grad():
             outputs = self.model.generate(
                 **inputs,
-                max_new_tokens=1000,
+                max_new_tokens=32,
                 do_sample=False,
                 temperature=0,
                 pad_token_id=self.tokenizer.pad_token_id,
+                max_length=None,  # ✅ 显式指定，避免警告
             )
         generated_ids = outputs[0][input_length:]
         generated_text = self.tokenizer.decode(generated_ids, skip_special_tokens=True)
@@ -432,7 +474,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         # 可选：将对比结果保存到文件
         if output_dir:
             os.makedirs(output_dir, exist_ok=True)
-            report_path = os.path.join(output_dir, f"{self.model_name_hf}_evaluation_report.txt")
+            report_path = os.path.join(output_dir, f"{self.model_name}_evaluation_report.txt")
             with open(report_path, "a") as f:
                 f.write("微调前后性能对比报告\n")
                 f.write(f"数据集: {DATASET}\n")
@@ -447,21 +489,13 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
 
 
 def main():
-    """主函数"""
-    parser = argparse.ArgumentParser(description='Qwen3 家族-LoRA 训练脚本（Unsloth 专用）')
-    parser.add_argument('--model_size', type=str, choices=['0.6B', '0.8B', '1.7B', '2B', '4B', '9B'], help='模型规模')
-    parser.add_argument('--max_samples', type=int, default=0, help='最大训练样本数')
-    parser.add_argument('--sample_ratio', type=float, default=1, help='样本比例')
-    parser.add_argument('--eval_only', action='store_true', help='仅评估模式')
+    """主函数（仅评估）"""
+    parser = argparse.ArgumentParser(description='Qwen3 家族-LoRA 评估脚本（Unsloth 专用）')
+    parser.add_argument('--model_size', type=str, default='0.8B', choices=list(QWEN3_MODELS.keys()), help='模型规模')
+    parser.add_argument('--sample_ratio', type=float, default=1, help='测试样本比例')
     parser.add_argument('--no_4bit', action='store_true', help='禁用 4-bit 量化')
     
     args = parser.parse_args()
-    
-    if not args.model_size:
-        print("\n请选择模型:")
-        print("1) Qwen3 0.6B  2) Qwen3.5 0.8B  3) Qwen3 1.7B 4) Qwen3.5 2B 5) Qwen3 4B 6) Qwen3 4B Instruction 7) Qwen3 8B 8) Qwen3.5 9B")
-        choice = input("输入选项 (1/2/3/4/5/6/7/8): ").strip()
-        args.model_size = {'1': '0.6B', '2': '0.8B', '3': '1.7B', '4': '2B', '5': '4B', '6': '4B Instruction', '7': '8B', '8': '9B'}.get(choice, '0.8B')
     
     model = Qwen3_LoRAUniversal(
         model_size=args.model_size,
@@ -470,27 +504,10 @@ def main():
     
     model_path = MODEL_PATHS["lora"][args.model_size]
     
-    if args.eval_only:
-        print(f"【评估模式】加载模型：{model_path}")
-        print(f"✓ 使用 {args.sample_ratio*100:.1f}% 的测试数据进行评估")
-        _, test_data = BaseQwenModel.load_data(sample_ratio=args.sample_ratio,sample_method="random")
-        # if args.max_samples > 0:
-        #     test_data = test_data[:args.max_samples]
-        #     print(f"✓ 使用 {len(test_data)} 条样本测试")
-        model.evaluate_before_and_after_finetune(test_data, model_path, max_test_samples=-1, output_dir="results")
-    else:
-        train_data, test_data = BaseQwenModel.load_data(sample_method="random")
-        
-        if args.max_samples > 0:
-            train_data = train_data[:args.max_samples]
-            print(f"✓ 使用 {len(train_data)} 条样本训练")
-        train_kwargs = {
-                    'output_dir': model_path
-                }        
-        
-        model.train(train_data,test_data, **train_kwargs)
-        model.save_model(model_path)
-        # model.evaluate_before_and_after_finetune(test_data, model_path, max_test_samples=-1, output_dir="results")
+    print(f"【评估模式】加载模型：{model_path}")
+    print(f"✓ 使用 {args.sample_ratio*100:.1f}% 的测试数据进行评估")
+    _, test_data = BaseQwenModel.load_data(sample_ratio=args.sample_ratio, sample_method="random")
+    model.evaluate_before_and_after_finetune(test_data, model_path, max_test_samples=-1, output_dir="results")
 
 if __name__ == "__main__":
     main()

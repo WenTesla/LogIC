@@ -91,12 +91,32 @@ USER_INSTRUCTION_TEMPLATE = """
 {log_template_sequence}
 """
 
-
+# 用于生成COT的提示词模板
 SYSTEM_INSTRUCTION_COT = """
 You are a Log Anomaly Detection Expert. 
 
 It konws that following log sequence is {Label}, give a concise explanation why it is {Label}.
 The log sequence is provided as a list of log templates, where dynamic variables are masked with `<*>`. 
+"""
+
+
+# 用于生成RCA的提示词模板
+RCA_SYSTEM_INSTRUCTION = """
+# Role
+You are an expert in Log Anomaly Detection and Root Cause Analysis (RCA). 
+
+# Background
+In the context of log analysis, Root Cause Analysis (RCA) refers to the process of analyzing and identifying the underlying causes of system faults, enabling precise localization, effective repair, and efficient system recovery.
+
+# Task
+It is known that the following log sequence is classified as `{Label}`. 
+Please provide a concise and highly readable explanation of **why** it is `{Label}`. 
+- If the label is **Anomaly**, apply RCA principles to construct a clear reasoning chain: identify the underlying cause of the fault, explain the logical progression of the errors, and provide insights that aid in system recovery.
+- If the label is **Normal**, briefly explain the normal execution flow and state why no fault is present.
+
+# Data Format
+The log sequence is provided as a list of log templates, where dynamic variables are masked with `<*>`. 
+
 """
 
 
@@ -109,25 +129,25 @@ You are an expert evaluator for IT operations and log analysis. Your task is to 
 You will evaluate each explanation across three dimensions based on the following criteria:
 
 ## Usefulness (1-5)
-- **1**: Offers no diagnostic value, providing only a simple binary prediction label without justification.
-- **2**: The explanation is irrelevant to the log content or factually inconsistent with system states.
-- **3**: Supports the anomaly prediction well, but lacks sufficient system-level details to be fully actionable.
-- **4**: Specific, accurate, and relevant; helps operators reduce false positive alerts and guides further analysis.
-- **5**: Highly detailed and relevant; significantly aids operators in rapid anomaly confirmation and root cause mitigation.
+- **1**: Lacks diagnostic value; provides only a binary label without justification.
+- **2**: Irrelevant or factually inconsistent with the system state.
+- **3**: Supports anomaly prediction but lacks actionable system-level detail.
+- **4**: Accurate and relevant; helps reduce false positives and guides analysis.
+- **5**: Highly detailed; aids rapid anomaly confirmation and mitigation.
 
 ## Readability (1-5)
-- **1**: The text contains numerous unintelligible elements or grammatical errors.
-- **2**: Most of the text is readable, but it contains frequent grammar errors or unclear phrases.
-- **3**: The text has few grammar errors, though some domain-specific terms may need refinement.
-- **4**: The text is clear and grammatically correct, with only a few technical terms requiring refinement.
-- **5**: The text is detailed, grammatically flawless, and highly professional for IT operations.
+- **1**: Contains numerous unintelligible elements or grammatical errors.
+- **2**: Mostly readable but contains frequent grammar issues or unclear phrases.
+- **3**: Minor grammar issues; some domain terms require refinement.
+- **4**: Clear and grammatically correct; few technical terms need polish.
+- **5**: Flawless grammar, detailed, and highly professional for IT operations.
 
 ## Reasoning Ability (1-5)
-- **1**: No logical steps provided; reasoning is entirely absent or merely repeats the raw log message.
-- **2**: Exhibits severe logical fallacies, contradictory deductions, or relies on hallucinated causal links.
-- **3**: Shows basic logical deduction but suffers from fragmented steps, missing causal links, or superficial analysis.
-- **4**: Demonstrates a clear, step-by-step reasoning chain connecting log variables to the anomaly, with minor imperfections.
-- **5**: Exhibits rigorous, expert-level causal deduction; constructs a flawless reasoning chain from log context to the exact root cause.
+- **1**: Absence of logical steps; merely reproduces raw log data.
+- **2**: Severe logical flaws, contradictions, or hallucinated causal links.
+- **3**: Basic logic present but steps are fragmented or causal links are missing.
+- **4**: Clear step-by-step reasoning with minor imperfections.
+- **5**: Expert-level causal deduction; flawless reasoning chain leading to root cause.
 
 # Input Format
 You will receive:

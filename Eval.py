@@ -21,7 +21,7 @@ import json
 from unsloth import FastLanguageModel
 
 from base_model import BaseQwenModel
-from models_config import *
+from Config import *
 # 提示词
 from Prompts import USER_INSTRUCTION_TEMPLATE, System_Instruction
 

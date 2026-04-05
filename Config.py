@@ -3,13 +3,26 @@
 Qwen3 & Qwen 3.5模型配置文件
 定义不同规模的模型参数和配置
 """
+import os
 
 DATASET = "Spirit" # 数据集名称（如BGL、HDFS,Spirit等）
 TEACHER_MODEL = "Qwen3-0.6B" # 教师模型名称（如Qwen3-0.6B、Qwen3-1.7B等）
 
+# 本地生成CoT部分，用于蒸馏
 OLLAMA_MODEL_NAME = "modelscope.cn/Qwen/Qwen3-32B-GGUF:latest" # Ollama部署的大参数模型名称
+OLLAMA_OUTPUT_FILE = os.path.join("data", DATASET, "cot_dataset.jsonl")  # 生成CoT的文件路径
 TEMPERATURE = 0 # Ollama生成温度，较低值有利于逻辑稳定性
 TOP_P = 0.8 # Ollama生成的top_p参数，控制生成的多样性
+
+# 调用API生成CoT部分
+API_KEY = os.getenv("DEEPSEEK_API_KEY", "sk-xxx")  # 替换为你的 DeepSeek API Key
+BASE_URL = "https://api.deepseek.com/v1"  # DeepSeek API 基础 URL
+MODEL_NAME = "deepseek-reasoner"  # 推荐使用支持 reasoning 的模型，如 deepseek-reasoner 或 deepseek-chat
+API_OUTPUT_FILE = os.path.join("data", DATASET, "cot_dataset_deepseek.jsonl")  # 调用API生成CoT的文件路径
+MAX_RETRIES = 3  # API调用失败时的最大重试次数
+RETRY_DELAY = 5  # 重试间隔时间（秒）
+MAX_TOKENS = 1024  # API生成的最大token数，确保足够容纳COT内容
+
 
 
 QWEN3_MODELS = {
@@ -143,35 +156,6 @@ MODEL_PATHS = {
 
 
 
-
-# 提示词
-SYSTEM_INSTRUCTION_V1 = (
-            "You are a Log Anomaly Detection Expert.\n\n"
-            "TASK:\n"
-            "Analyze the given log sequence and classify it as either normal or anomalous.\n\n"
-            "CLASSIFICATION RULES:\n"
-            "- Output ONLY a single integer: 0 or 1\n"
-            "- 0 = Normal operation (standard patterns, routine logs, no errors)\n"
-            "- 1 = Anomalous (errors, warnings, exceptions, unexpected patterns, or unusual sequences)\n\n"
-            "CRITICAL OUTPUT FORMAT REQUIREMENTS:\n"
-            "⚠️ Your response must contain ONLY the number (0 or 1)\n"
-            "⚠️ No explanations, no punctuation, no additional text\n"
-            "⚠️ No markdown formatting, no code blocks\n"
-            "⚠️ No spaces before or after the number\n\n"
-            "EXAMPLES:\n"
-            "Logs: [INFO] Connection established\n[INFO] User logged in\nOutput: 0\n\n"
-            "Logs: [INFO] Starting service\n[ERROR] Failed to connect to database\nOutput: 1\n\n"
-            "Logs: [DEBUG] Processing request\n[WARN] Slow response time detected\nOutput: 1\n\n"
-            "Remember: Your output must be exactly one character: 0 or 1."
-        )
-
-
-USER_INSTRUCTION_TEMPLATE_V1 = (
-            "Analyze this log sequence and output ONLY 0 or 1:\n\n"
-            "<logs>\n{text}\n</logs>\n\n"
-            "Classification (0 or 1):"
-        )
-
 # 系统提示词V2,要求以JSON格式输出结果，包含预测标签
 # --- 系统提示词 V2 (JSON 格式) ---
 # --- 系统提示词 V2 (精简增强版) ---
@@ -205,21 +189,7 @@ USER_INSTRUCTION_TEMPLATE_V2 = (
 )
 
 
-# 系统提示词V3,要求以JSON格式输出结果
-SYSTEM_INSTRUCTION_V3 = """
-Input: a Log sequence
-Task: Detect anomaly (0=normal, 1=anomalous)
-Output: Must be {"is_anomalous": number}
-
-Example: {"is_anomalous": 0}
-"""
 
 
-
-# 系统提示词，要求提供COT推理过程和可解释性
-SYSTEM_INSTRUCTION_COT = """
-You are a Log Anomaly Detection Expert. 
-It konws that following log sequence is {Label}, give a concise explanation why it is {Label}.
-"""
 
 

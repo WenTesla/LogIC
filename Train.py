@@ -14,7 +14,7 @@ import argparse
 import os
 import torch
 import re
-from typing import List, Tuple, Dict, Any
+from typing import List, Tuple, Dict, Any, Optional
 import warnings
 from tqdm import tqdm
 from datasets import Dataset
@@ -25,9 +25,9 @@ from unsloth import FastLanguageModel, is_bfloat16_supported
 from trl import SFTTrainer, SFTConfig
 
 from base_model import BaseQwenModel
-from models_config import *
+from Config import *
 # 提示词
-from Prompts import USER_INSTRUCTION_TEMPLATE, System_Instruction
+from Prompts import USER_INSTRUCTION_TEMPLATE, System_Instruction,RCA_SYSTEM_INSTRUCTION
 
 
 # 导入
@@ -43,7 +43,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         self.config = QWEN3_MODELS[model_size]
         self.model_name_hf = self.config["base_model"]
         self.model_name = self.config["model_name"]
-        super().__init__(f"Qwen3-{model_size}-LoRA-Unsloth")
+        super().__init__(self.model_name)
         self.load_in_4bit = load_in_4bit
         
         self.tokenizer = None
@@ -78,8 +78,8 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             
         print(f"✓ {self.model_name_hf} 基础模型加载成功（Unsloth 优化）")
     
-    def _create_instruction_data(self, data: List[Tuple[str, int]],out_dir = None) -> Dataset:
-        """构建指令微调数据集"""
+    def _create_ad_instruction(self, data: List[Tuple[str, int]],out_dir = None) -> Dataset:
+        """构建指令微调数据集用于提高异常检测效果"""
         instructions = []
         
         for text, label in data:
@@ -107,11 +107,89 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
         # 如果需要，可以将构建好的指令数据保存为jsonl文件，方便后续分析和复用
         if out_dir:
             os.makedirs(out_dir, exist_ok=True)
-            out_path = os.path.join(out_dir, f"instruction_data_{self.model_size}.jsonl")
+            out_path = os.path.join(out_dir, "ad_instruction_data.jsonl")
             with open(out_path, "w", encoding="utf-8") as f:
                 for item in instructions:
-                    f.write(f"{item['text']}\n")
+                    f.write(json.dumps(item, ensure_ascii=False) + "\n")
             print(f"✓ 指令数据已保存至：{out_path}")
+        return Dataset.from_list(instructions)
+
+    def _create_distill_instruction(self, distill_data_path: Optional[str], max_samples: int = 0,out_dir: Optional[str] = None) -> Dataset:
+        """从 cot_dataset.jsonl 读取蒸馏SFT数据，使用RCA_SYSTEM_INSTRUCTION和USER_INSTRUCTION_TEMPLATE构建指令。"""
+        default_path = os.path.join("data", DATASET, "cot_dataset.jsonl")
+        file_path = distill_data_path if distill_data_path else default_path
+
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(f"蒸馏数据文件不存在：{file_path}")
+
+        instructions = []
+
+        with open(file_path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+
+                try:
+                    sample = json.loads(line)
+                except json.JSONDecodeError:
+                    # 跳过非法JSON行，保证训练流程不中断。
+                    continue
+
+                text = str(sample.get("text", "")).strip()
+                if not text:
+                    continue
+
+                label_raw = str(sample.get("label", "normal")).strip().lower()
+                label_name = "Anomaly" if label_raw in {"1", "anomalous", "anomaly", "abnormal", "异常"} else "Normal"
+
+                cot = str(sample.get("cot", "")).strip()
+                content = str(sample.get("content", "")).strip()
+
+                if cot and content:
+                    assistant_response = f"<think>\n{cot}\n</think>\n\n{content}"
+                elif cot:
+                    assistant_response = f"<think>\n{cot}\n</think>"
+                else:
+                    assistant_response = content
+
+                system_instruction = RCA_SYSTEM_INSTRUCTION.format(Label=label_name)
+                user_instruction = USER_INSTRUCTION_TEMPLATE.format(log_template_sequence=text)
+
+                messages = [
+                    {
+                        "role": "system",
+                        "content": system_instruction
+                    },
+                    {
+                        "role": "user",
+                        "content": user_instruction
+                    },
+                    {
+                        "role": "assistant",
+                        "content": assistant_response
+                    }
+                ]
+
+                full_text = self.tokenizer.apply_chat_template(
+                    messages,
+                    tokenize=False,
+                    add_generation_prompt=False
+                )
+                instructions.append({"text": full_text})
+
+                if max_samples > 0 and len(instructions) >= max_samples:
+                    break
+
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+            out_path = os.path.join(out_dir, f"distill_instruction_data.jsonl")
+            with open(out_path, "w", encoding="utf-8") as f:
+                for item in instructions:
+                    f.write(json.dumps(item, ensure_ascii=False) + "\n")
+            print(f"✓ 蒸馏指令数据已保存至：{out_path}")
+
+        print(f"✓ 蒸馏数据加载完成：{file_path}，样本数={len(instructions)}")
         return Dataset.from_list(instructions)
 
     def _tokenize_function(self, examples):
@@ -176,7 +254,19 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
 
         print(f"超参数：epochs={num_epochs}, batch_size={batch_size}, lr={learning_rate}, output_dir={output_dir}")
 
-        train_dataset = self._create_instruction_data(train_data)
+        use_distill_data = kwargs.get("use_distill_data", False)
+        distill_data_path = kwargs.get("distill_data_path", None)
+
+        if use_distill_data:
+            train_dataset = self._create_distill_instruction(
+                distill_data_path=distill_data_path,
+                max_samples=kwargs.get("max_samples", 0),
+                out_dir=os.path.join("data", DATASET)
+            )
+            print(f"✓ 使用蒸馏数据进行训练，数据路径：{distill_data_path if distill_data_path else '默认路径'}")
+        else:
+            train_dataset = self._create_ad_instruction(train_data,out_dir=os.path.join("data", DATASET))
+
         tokenized_training_data = train_dataset.map(
             self._tokenize_function,
             batched=True,
@@ -203,22 +293,6 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             disable_tqdm=False,  # 显示训练进度条
         )
 
-        # if tokenized_test_data is not None:
-        #     training_args_kwargs.update(
-        #         fp16_full_eval=True,
-        #         per_device_eval_batch_size=2,
-        #         eval_accumulation_steps=4, 
-        #         eval_strategy="steps", # 
-        #         eval_steps=200, # 每 200 步评估一次
-        #         load_best_model_at_end=True,
-        #         metric_for_best_model="eval_loss",
-        #         greater_is_better=False,
-        #     )
-        # else:
-        #     training_args_kwargs.update(
-        #         eval_strategy="no",
-        #         load_best_model_at_end=False,
-        #     )
 
         training_args = SFTConfig(**training_args_kwargs)
 
@@ -229,118 +303,11 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             train_dataset = tokenized_training_data,
             # eval_dataset = tokenized_test_data,
         )
-        # if tokenized_test_data is not None:
-        #     trainer.add_callback(early_stopping_callback) # 添加早停回调
         print("【训练启动】Unsloth 加速微调中...")
         trainer.train()
         self.is_trained = True
         print(f"✓ {self.model_name_hf}-LoRA 训练完成（Unsloth）")
 
-    def _parse_prediction(self, text: str) -> int:
-        text = text.strip()
-        # 尝试查找独立的 0 或 1
-        match = re.search(r'\b([01])\b', text)
-        if match:
-            return int(match.group(1))
-        
-        # 备用方案：查找最后一个数字
-        numbers = re.findall(r'\d', text)
-        if numbers:
-            val = int(numbers[-1])
-            return 1 if val >= 1 else 0
-        # 解析JSON格式的输出
-        json_result = self.parse_json_response(text)  # 尝试解析，虽然不一定成功，但可以触发修复机制
-        if isinstance(json_result, dict) and "status" in json_result:
-            try:
-                return int(json_result["status"])
-            except (TypeError, ValueError):
-                pass
-        print(f"⚠️ 无法解析预测结果，默认返回 0。生成文本：{text}")
-        return 0  # 默认负类
-    
-    def parse_json_response(response: str) -> Dict[str, Any]:
-        """尝试解析模型输出的JSON结果，处理可能的格式问题"""
-        try:
-            # 先尝试直接解析
-            return json.loads(response)
-        except json.JSONDecodeError:
-            # 如果解析失败，尝试修复JSON格式
-            repaired_json = repair_json(response)
-            try:
-                return json.loads(repaired_json)
-            except json.JSONDecodeError:
-                print("无法解析模型输出的JSON结果，返回空字典")
-                return {}
-            
-    def predict_single(self, text: str) -> Tuple[int, float]:
-        """单条文本预测"""
-        if self.model is None:
-            raise ValueError(f"模型 {self.model_name} 尚未初始化")
-        
-        # 确保处于推理模式
-        FastLanguageModel.for_inference(self.model)
-        
-        # 提示词模板
-        messages = [
-            {
-                "role": "system",
-                "content": self.SYSTEM_INSTRUCTION
-            },
-            {
-                "role": "user",
-                "content": self.INFERENCE_USER_INSTRUCTION_TEMPLATE.format(log_template_sequence=text)
-            }
-        ]
-        
-        instruction = self.tokenizer.apply_chat_template(
-            messages, 
-            tokenize=False, 
-            add_generation_prompt=True,  # 推理时需要生成提示
-            enable_thinking=False # 不启用思考提示，直接生成结果
-        )
-        # 修正：tokenizer调用时加truncation和max_length，避免超长
-        inputs = self.tokenizer(
-            text=instruction,
-            return_tensors="pt",
-            truncation=True,
-            max_length=512
-        ).to(self.device)
-        # 记录输入长度
-        input_length = inputs['input_ids'].shape[1]
-        with torch.no_grad():
-            outputs = self.model.generate(
-                **inputs,
-                max_new_tokens=32,
-                do_sample=False,
-                temperature=0,
-                pad_token_id=self.tokenizer.pad_token_id,
-                max_length=None,  # ✅ 显式指定，避免警告
-            )
-        generated_ids = outputs[0][input_length:]
-        generated_text = self.tokenizer.decode(generated_ids, skip_special_tokens=True)
-        # print("【生成结果】", generated_text)
-        prediction = self._parse_prediction(generated_text)
-        return prediction, 0.8  # 置信度暂定为固定值
-
-    def predict(self, texts: List[str], desc_text: str = None) -> List[int]:
-        """批量预测"""
-        if self.model is None:
-            raise ValueError("模型未加载，请先调用 load_model() 或 train()")
-        
-        # 统一设置推理模式
-        FastLanguageModel.for_inference(self.model)
-        
-        predictions = []
-        tqdm_desc = desc_text if desc_text is not None else f"{self.model_name_hf} 预测中"
-        
-        with torch.no_grad():
-            for text in tqdm(texts, desc=tqdm_desc, disable=False):
-                pred, _ = self.predict_single(text)
-                predictions.append(pred)
-        
-        # 若后续需继续训练，可恢复训练模式，但通常预测后不立即训练
-        # FastLanguageModel.for_training(self.model) 
-        return predictions
     
     def save_model(self, model_path: str = None) -> None:
         """保存 Unsloth LoRA 模型"""
@@ -389,6 +356,10 @@ def main():
 
     parser.add_argument('--max_samples', type=int, default=0, help='最大训练样本数')
     parser.add_argument('--no_4bit', action='store_true', help='禁用 4-bit 量化')
+    parser.add_argument('--use_distill_data', action='store_true', help='启用数据蒸馏训练（QLoRA + SFT）')
+    parser.add_argument('--distill_data_path', type=str, default=None, help='蒸馏数据路径，默认 data/{DATASET}/cot_dataset.jsonl')
+    parser.add_argument('--output_dir', type=str, default=None, help='模型输出目录，若不指定则按任务自动分流到 checkpoints/{DATASET}/{ad|distill}/')
+
     
     args = parser.parse_args()
     
@@ -413,14 +384,31 @@ def main():
         load_in_4bit=not args.no_4bit
     )
     
-    model_path = MODEL_PATHS["lora"][args.model_size]
+    if args.output_dir:
+        model_path = args.output_dir
+    else:
+        task_name = "distill" if args.use_distill_data else "ad"
+        model_path = os.path.join("./checkpoints", DATASET, task_name, f"{model.model_name}_final")
+    print(f"✓ 本次任务权重保存路径：{model_path}")
 
-    train_data, _ = BaseQwenModel.load_data(sample_method=args.sample_method)
-    if args.max_samples > 0:
-        train_data = train_data[:args.max_samples]
-    print(f"✓ 使用 {len(train_data)} 条样本训练")
+    if args.use_distill_data:
+        train_data = []
+        default_distill_data_path = os.path.join("data", DATASET, "cot_dataset.jsonl")
+        effective_distill_data_path = args.distill_data_path if args.distill_data_path else default_distill_data_path
+        print(f"✓ 启用数据蒸馏训练，数据路径：{effective_distill_data_path}")
+        if args.max_samples > 0:
+            print(f"✓ 蒸馏训练最大样本数限制：{args.max_samples}")
+    else:
+        train_data, _ = BaseQwenModel.load_data(sample_method=args.sample_method)
+        if args.max_samples > 0:
+            train_data = train_data[:args.max_samples]
+        print(f"✓ 使用 {len(train_data)} 条样本训练")
+
     train_kwargs = {
-                'output_dir': model_path
+                'output_dir': model_path,
+                'use_distill_data': args.use_distill_data,
+                'distill_data_path': args.distill_data_path,
+                'max_samples': args.max_samples,
             }
 
     model.train(train_data, **train_kwargs)

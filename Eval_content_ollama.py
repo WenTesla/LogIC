@@ -10,7 +10,7 @@ import os
 # from vllm import LLM, SamplingParams
 
 
-from models_config import (
+from Config import (
     DATASET,
     OLLAMA_MODEL_NAME,
     TEMPERATURE,

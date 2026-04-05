@@ -9,17 +9,9 @@ import pandas as pd
 from tqdm import tqdm
 import os
 
-from models_config import DATASET, SYSTEM_INSTRUCTION_COT
+from Config import DATASET,OLLAMA_OLLAMA_MODEL_NAMESS, MODEL_PATHS, OLLAMA_OUTPUT_FILE,TEMPERATURE, TOP_P
+from Prompts import SYSTEM_INSTRUCTION_COT
 from base_model import BaseQwenModel
-
-# ================= 配置区域 =================
-MODEL_NAME = "modelscope.cn/Qwen/Qwen3-30B-A3B-GGUF:latest"      # 请根据实际部署的大参数模型名称修改
-OUTPUT_FILE = os.path.join("data", DATASET,"cot_dataset.jsonl")  # 输出数据集文件
-SLEEP_INTERVAL = 1.0              # 请求间隔时间 (秒)，防止速率限制
-TEMPERATURE = 0                # 生成温度，较低值有利于逻辑稳定性
-# ===========================================
-
-
 
 
 
@@ -55,11 +47,11 @@ def generate_cot_response(data: List[Tuple[str, int]]):
         ]
         try:
             response: ChatResponse = chat(
-                model=MODEL_NAME,
+                model=OLLAMA_OLLAMA_MODEL_NAMESS,
                 messages=messages,
                 options={
                     "temperature": TEMPERATURE,
-                    "top_p": 0.8,
+                    "top_p": TOP_P,
                     "num_predict": 1024
                 },
                 stream=False,
@@ -78,31 +70,30 @@ def generate_cot_response(data: List[Tuple[str, int]]):
 
 def main():
     print(f"正在初始化数据构建任务...")
-    print(f"模型：{MODEL_NAME}")
+    print(f"模型：{OLLAMA_OLLAMA_MODEL_NAMESS}")
     
     # 检查模型可用性
     try:
-        chat(model=MODEL_NAME, messages=[{'role': 'user', 'content': 'ping'}])
+        chat(model=OLLAMA_OLLAMA_MODEL_NAMESS, messages=[{'role': 'user', 'content': 'ping'}])
         print("模型连接检查通过。")
     except Exception as e:
         print(f"模型连接失败，请确认 Ollama 服务已启动且模型已拉取：{e}")
         return
 
-        # ✅ 正确解包返回值
-    train_data, test_data = BaseQwenModel.load_data()
+    # ✅ 正确解包返回值
+    train_data, _ = BaseQwenModel.load_data(sample_method="random", sample_ratio=0.01)  # 仅使用0.1%的数据进行测试
     # 创建输出文件
-    os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
-
+    os.makedirs(os.path.dirname(OLLAMA_OUTPUT_FILE), exist_ok=True)
+    # 只选择异常样本进行COT生成，或者根据需要选择全部样本
+    train_data = [(text, label) for text, label in train_data if label == 1]  # 仅使用异常样本
     results=generate_cot_response(train_data)  # 测试调用，获取示例输出
 
-    # 保存为csv文件
-    # pd.DataFrame(results, columns=["text", "label", "content", "cot"]).to_csv(OUTPUT_FILE, index=False)
     # 保存为jsonl格式
-    with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
+    with open(OLLAMA_OUTPUT_FILE, 'w', encoding='utf-8') as f:
         for item in results:
             json_line = json.dumps(item, ensure_ascii=False)
             f.write(json_line + '\n')
-    print(f"数据集生成完成，已保存到 {OUTPUT_FILE}")
+    print(f"数据集生成完成，已保存到 {OLLAMA_OUTPUT_FILE}")
     
 
 if __name__ == "__main__":

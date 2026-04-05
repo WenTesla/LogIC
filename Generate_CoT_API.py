@@ -15,39 +15,27 @@ import pandas as pd
 from tqdm import tqdm
 import os
 
-from models_config import DATASET
 from Prompts import SYSTEM_INSTRUCTION_COT
 from base_model import BaseQwenModel
 
-# ================= 配置区域 =================
-# DeepSeek API 配置
-DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "sk-9ea6403fde8f40c78f2cf7ea51a8f2b1")  # 建议通过环境变量设置
-DEEPSEEK_BASE_URL = "https://api.deepseek.com"  # DeepSeek 官方 API 地址
-# 模型名称：推荐使用支持 reasoning 的模型，如 deepseek-reasoner 或 deepseek-chat
-MODEL_NAME = "deepseek-reasoner"  # 或 "deepseek-chat"
+from Config import API_KEY, BASE_URL, MODEL_NAME, API_OUTPUT_FILE,DATASET,MAX_RETRIES, TEMPERATURE, TOP_P, RETRY_DELAY,MAX_TOKENS
 
-OUTPUT_FILE = os.path.join("data", DATASET, "cot_dataset_deepseek.jsonl")  # 输出数据集文件
-SLEEP_INTERVAL = 1.0              # 请求间隔时间 (秒)，防止速率限制
-TEMPERATURE = 0.0                 # 生成温度，较低值有利于逻辑稳定性
-MAX_TOKENS = 2048                 # 最大生成长度
-MAX_RETRIES = 3                   # 单次请求最大重试次数
-RETRY_DELAY = 2.0                 # 重试等待时间 (秒)
-# ===========================================
+
 
 
 def init_deepseek_client() -> OpenAI:
     """初始化 DeepSeek API 客户端"""
-    if not DEEPSEEK_API_KEY or DEEPSEEK_API_KEY.startswith("sk-xxx"):
+    if not API_KEY or API_KEY.startswith("sk-xxx"):
         raise ValueError(
-            "请设置有效的 DEEPSEEK_API_KEY！\n"
+            "请设置有效的 API_KEY！\n"
             "可通过以下方式配置：\n"
-            "1. 代码中直接赋值: DEEPSEEK_API_KEY = 'sk-xxx'\n"
-            "2. 环境变量: export DEEPSEEK_API_KEY='sk-xxx'"
+            "1. 代码中直接赋值: API_KEY = 'sk-xxx'\n"
+            "2. 环境变量: export API_KEY='sk-xxx'"
         )
     
     client = OpenAI(
-        api_key=DEEPSEEK_API_KEY,
-        base_url=DEEPSEEK_BASE_URL,
+        api_key=API_KEY,
+        base_url=BASE_URL,
         timeout=60.0,  # 请求超时时间 (秒)
         max_retries=2  # 客户端内置重试次数
     )
@@ -79,7 +67,7 @@ def generate_cot_response_with_retry(client: OpenAI, text: str, label: str) -> O
                 model=MODEL_NAME,
                 messages=messages,
                 temperature=TEMPERATURE,
-                top_p=0.8,
+                top_p=TOP_P,
                 max_tokens=MAX_TOKENS,
                 stream=False,
                 # DeepSeek reasoning 模型专用参数（如支持）
@@ -167,8 +155,8 @@ def generate_cot_dataset(data: List[Tuple[str, int]], client: OpenAI) -> List[Di
 def main():
     print(f"🚀 正在初始化 DeepSeek COT 数据集构建任务...")
     print(f"模型：{MODEL_NAME}")
-    print(f"输出文件：{OUTPUT_FILE}")
-    print(f"API 端点：{DEEPSEEK_BASE_URL}")
+    print(f"输出文件：{API_OUTPUT_FILE}")
+    print(f"API 端点：{BASE_URL}")
     
     # 1. 初始化 API 客户端
     try:
@@ -187,11 +175,12 @@ def main():
 
     # 2. 加载数据
     print(f"📦 加载数据集: {DATASET}")
-    train_data, test_data = BaseQwenModel.load_data(sample_ratio=0.001)
-    print(f"✓ 训练集样本数: {len(train_data)}")
-    
+    train_data, _ = BaseQwenModel.load_data(sample_ratio=0.001)
+    # 只使用异常样本进行测试
+    train_data = [(text, label) for text, label in train_data if label == 1] 
+    print(f"✅ 数据加载完成，样本数: {len(train_data)}")
     # 3. 创建输出目录
-    os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
+    os.makedirs(os.path.dirname(API_OUTPUT_FILE), exist_ok=True)
     
     # 4. 生成 COT 响应
     print(f"🔮 开始调用 DeepSeek API 生成思维链响应...")
@@ -202,11 +191,11 @@ def main():
     
     # 5. 保存结果（JSONL 格式）
     if results:
-        with open(OUTPUT_FILE, 'a', encoding='utf-8') as f:
+        with open(API_OUTPUT_FILE, 'a', encoding='utf-8') as f:
             for item in results:
                 json_line = json.dumps(item, ensure_ascii=False)
                 f.write(json_line + '\n')
-        print(f"✅ 数据集生成完成，已保存到: {OUTPUT_FILE}")
+        print(f"✅ 数据集生成完成，已保存到: {API_OUTPUT_FILE}")
         print(f"📈 有效样本数: {len(results)}")
     else:
         print("⚠️  未生成任何有效样本，请检查日志排查问题")

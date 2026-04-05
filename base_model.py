@@ -12,7 +12,7 @@ from sklearn.model_selection import train_test_split
 import re
 import json
 import random
-from models_config import DATASET
+from Config import DATASET
 
 class BaseQwenModel(ABC):
     
@@ -25,11 +25,6 @@ class BaseQwenModel(ABC):
     def train(self, train_data: List[Tuple[str, int]], **kwargs) -> None:
             """训练模型（支持unsloth等微调方式）"""
             pass
-    
-    @abstractmethod
-    def predict(self, texts: List[str]) -> List[int]:
-        """预测文本情感"""
-        pass
     
     
     @abstractmethod

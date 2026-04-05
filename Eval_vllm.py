@@ -11,7 +11,7 @@ from vllm import LLM, SamplingParams
 from vllm.lora.request import LoRARequest
 from vllm.sampling_params import StructuredOutputsParams
 from pydantic import BaseModel
-from models_config import (
+from Config import (
     DATASET,
     OLLAMA_MODEL_NAME, # 基础模型的 HF 路径或名字
     TEMPERATURE,
