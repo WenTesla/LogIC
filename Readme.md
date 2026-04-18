@@ -1,6 +1,7 @@
-# LogIC: Accurate and Interpretable Log Anomaly Detection via LLM Distillation
+# LogIC: Accurate and Interpretable Log Anomaly Detection with Distilled LLMs
 
 
+![LogIC](Figures/设计.jpg)
 
 LogIC 是一个面向日志异常检测的项目，重点解决两个问题：
 
