@@ -172,7 +172,7 @@ def main():
     
     parser.add_argument("--dataset", type=str, default=DATASET, help="评估数据集名称")
     parser.add_argument("--enthink", action="store_true", help="是否使用思考模型")
-    parser.add_argument("--csv_path", type=str, default=f"../Logic/output/{DATASET}/grouped_logs.csv", help="评估数据 CSV 路径")
+    parser.add_argument("--csv_path", type=str, default=None, help="评估数据 CSV 路径，默认 outputs/{DATASET}/grouped_logs.csv")
     parser.add_argument("--sample_ratio", type=float, default=1, help="数据抽样比例")
     parser.add_argument("--sample_method", type=str, default="time", choices=["time", "random"], help="数据划分方式")
     parser.add_argument("--output_dir", type=str, default="results", help="评估报告输出目录")
@@ -182,8 +182,9 @@ def main():
     evaluator = Qwen3_Eval(model_name=args.model_path, lora_path=args.lora_path)
     evaluator.ping()
 
+    csv_path = args.csv_path or os.path.join("outputs", args.dataset, "grouped_logs.csv")
     _, test_data = BaseQwenModel.load_data(
-        csv_path=args.csv_path,
+        csv_path=csv_path,
         sample_ratio=args.sample_ratio,
         sample_method=args.sample_method,
     )

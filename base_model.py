@@ -56,15 +56,15 @@ class BaseQwenModel(ABC):
     }
 
     @staticmethod
-    def load_data(csv_path: str = f'../Logic/output/{DATASET}/grouped_logs.csv',sample_ratio=1,sample_method="time") -> Tuple[List[Tuple[str, int]], List[Tuple[str, int]]]:
+    def load_data(csv_path: str = os.path.join("outputs", DATASET, "grouped_logs.csv"),sample_ratio=1,sample_method="time") -> Tuple[List[Tuple[str, int]], List[Tuple[str, int]]]:
         """加载训练和测试数据
-        
+
         Args:
-            csv_path: CSV数据文件路径（默认使用）
+            csv_path: CSV文件路径（默认 outputs/{DATASET}/grouped_logs.csv，由 Preprocess.py 生成）
             sample_ratio: 数据集比例（默认认为1，即使用全部数据）
-            sample_method: 数据抽样方法（默认按时间抽样）,此外可以随机抽样
+            sample_method: 数据抽样方法（默认认为time，可选random）
         """
-        
+        train_data, test_data = [], []
         if os.path.exists(csv_path):
             print(f"从CSV文件加载数据: {csv_path}")
             df = pd.read_csv(csv_path)

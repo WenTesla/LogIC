@@ -1,5 +1,6 @@
 # LogIC: Accurate and Interpretable Log Anomaly Detection with Distilled LLMs
 
+**祝贺：LogIC 论文被 WISA 2026 录用！**（Congratulations — our paper has been accepted at WISA 2026!）
 
 ![LogIC](Figures/设计.jpg)
 
@@ -9,6 +10,8 @@ LogIC 是一个面向日志异常检测的项目，重点解决两个问题：
 - 检测结果可解释性（CoT/RCA）
 
 项目当前采用 Unsloth + QLoRA 进行轻量微调，并支持使用 Ollama 或 API 生成蒸馏数据。
+
+数据目录约定与 LogCo 保持一致：`inputs/{DATASET}/structured.csv`（解析后的原始日志）→ `Preprocess.py` → `outputs/{DATASET}/grouped_logs.csv`（组级样本，训练/评估读取）。`inputs/`、`outputs/` 均为本地数据目录，已在 `.gitignore` 中忽略。普通机器无需微调，只需运行 `Preprocess.py` 完成解析后的分组即可。
 
 ## 项目结构（当前版本）
 
@@ -21,16 +24,41 @@ LogIC 是一个面向日志异常检测的项目，重点解决两个问题：
 - Generate_CoT_API.py: 使用 DeepSeek API 构建 CoT 数据
 - Config.py: 全局配置（数据集、模型路径、API 等）
 - Prompts.py: 提示词模板
+- Preprocess.py: 分组脚本（无需 GPU/微调，从 inputs 生成 outputs/grouped_logs.csv）
+- utils/base.py: 分组脚本的公共配置与日志正则化工具（与 LogCo 对齐）
+- pyproject.toml / uv.lock: uv 分类环境（默认仅分组；`full` 组为 LLM 微调/评估）与版本锁定
 
-## 1. 环境配置
+## 1. 环境配置（uv 分类环境）
 
-推荐 Python 3.10：
+一份 `pyproject.toml` + `uv.lock` 管理两档环境，换服务器时按需要选择即可：
+
+| 档次 | 命令 | 安装内容 | 适用机器 |
+|---|---|---|---|
+| 默认（`uv sync`） | `uv sync` | 仅 `numpy` / `pandas` / `tqdm` | 本机，只做分组 |
+| 全量（`full` 组） | `uv sync --group full` | 上述依赖 + torch / unsloth / peft / vLLM / transformers / datasets 等 | 有 GPU 的服务器，做微调与评估 |
+
+已配置清华 PyPI 镜像：用户级 `%APPDATA%\uv\uv.toml`，项目级 `pyproject.toml` 也固定了同一源；换服务器时只要仓库里有 `pyproject.toml` + `uv.lock`，`uv sync` 就会按同一份镜像和锁定版本安装。`full` 组按 Python 3.11/3.12 解析。
+
+### 1.1 本机：仅解析后的分组（默认）
 
 ```bash
-conda create -n LogIC python=3.10 -y
-conda activate LogIC
-pip install -r requirement.txt
+uv sync                       # 首次运行按 uv.lock 创建 .venv（不含微调依赖）
+uv run python Preprocess.py   # 解析后的日志分组
 ```
+
+如需新增分组相关依赖，用 `uv add <包名>` 更新 `pyproject.toml` 与 `uv.lock`。
+
+### 1.2 GPU 服务器：全量微调/评估环境
+
+```bash
+uv sync --group full                       # 按 uv.lock 安装全部依赖
+uv run --group full python Train.py --model_size 2B
+uv run --group full python Eval.py --model_size 2B --sample_ratio 1
+```
+
+回到仅分组环境：`uv sync` 会自动移除全量组多装的包。
+
+`requirement.txt` 是旧的完整 pip 冻结清单，仅作参考：其中存在互相矛盾的版本约束（例如 langchain-huggingface 要求 `huggingface-hub<1`，而 transformers 5.3 要求 `>=1.3`；unsloth 与 vllm 对 transformers 的要求也不一致），因此全量组只列项目实际导入的核心包，由 uv 统一解析出兼容版本并锁定在 `uv.lock`。
 
 ## 2. 配置说明
 
@@ -48,14 +76,44 @@ pip install -r requirement.txt
 export DEEPSEEK_API_KEY="your_api_key"
 ```
 
-## 3. 数据准备
+## 3. 数据准备（本机只需这一步，不涉及微调）
 
-### 3.1 异常检测训练/评估数据
+### 3.1 结构化日志 → 分组数据
 
-默认读取：
+将 LogCo 解析得到的 `structured.csv` 按数据集放到：
 
 ```text
-../Logic/output/{DATASET}/grouped_logs.csv
+inputs/{DATASET}/structured.csv        # 如 inputs/Spirit/structured.csv
+```
+
+运行分组脚本（只依赖 pandas / numpy / tqdm，不需要 GPU）：
+
+```bash
+uv run python Preprocess.py
+```
+
+默认读取 `inputs/{DATASET}/structured.csv`，输出到：
+
+```text
+outputs/{DATASET}/grouped_logs.csv
+```
+
+`{DATASET}` 默认取 `Config.py` 的 `DATASET`；可用环境变量覆盖：
+
+```bash
+DATASET=BGL WINDOW_SIZE=60 STEP_SIZE=60 uv run python Preprocess.py
+```
+
+- BGL / Spirit / Thunderbird：默认按固定窗口分组（组内任一异常 → 组异常，OR 标签）。
+- HDFS：`structured.csv` 没有行级 `Label` 列，脚本自动按 BlockId 会话分组，并从 `anomaly_label.csv` 取标签。若找不到标签文件，用 `HDFS_LABEL_FILE=/path/to/anomaly_label.csv` 指定。
+- 如需强制指定分组方式，可设置 `GROUP_TYPE=fixed|time|session`。
+
+### 3.2 训练/评估读取的数据
+
+`Train.py`、`Eval.py`、`Eval_ollama.py`、`Eval_vllm.py`、`Generate_CoT_*.py` 统一读取：
+
+```text
+outputs/{DATASET}/grouped_logs.csv
 ```
 
 CSV 至少包含两列：
@@ -63,7 +121,7 @@ CSV 至少包含两列：
 - Templates
 - Label
 
-### 3.2 蒸馏/解释数据
+### 3.3 蒸馏/解释数据
 
 默认读取：
 
@@ -180,9 +238,9 @@ data/{DATASET}/cot_dataset.jsonl
 
 ## 8. 常见问题
 
-### 8.1 训练时找不到数据文件
+### 8.1 训练/评估时找不到数据文件
 
-请检查 grouped_logs.csv 是否在默认路径，且包含 Templates/Label 列。
+请先运行 `uv run python Preprocess.py` 生成 `outputs/{DATASET}/grouped_logs.csv`，并确认数据集名与 `Config.py` 的 `DATASET` 一致，且 CSV 包含 Templates/Label 列。
 
 ### 8.2 蒸馏数据 JSONL 格式异常
 

@@ -2,5 +2,12 @@ results/
 checkpoints/
 logs/
 unsloth_compiled_cache/
-_pycache__/
+__pycache__/
 swanlog/
+
+# 原始数据与分组产物（体积大，按数据集本地放置）
+inputs/
+outputs/
+
+# uv 本地虚拟环境（依赖由 pyproject.toml + uv.lock 锁定）
+.venv/

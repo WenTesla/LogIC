@@ -1,0 +1,47 @@
+[project]
+name = "logic-preprocess"
+version = "0.1.0"
+description = "LogIC 环境：默认仅日志分组；--group full 开启 LLM 微调/评估全量环境"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "tqdm>=4.66",
+]
+
+[tool.uv]
+# 本项目只作为依赖环境使用，不做包安装
+package = false
+# 默认不启用任何依赖组：本机 uv sync 只安装日志分组所需依赖
+default-groups = []
+
+[[tool.uv.index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+# 全量环境：GPU 服务器上使用 `uv sync --group full`
+# 只列项目实际用到的核心包，传递依赖交给 uv 按 uv.lock 统一解析。
+# 旧的完整 pip 冻结清单保留在 requirement.txt，仅作参考：
+# 其中存在互相矛盾的版本约束（如 langchain-huggingface 要求 huggingface-hub<1，
+# 而 transformers 5.3 要求 >=1.3），不能整体交给 uv 解析。
+[dependency-groups]
+full = [
+    "accelerate>=1.13,<2",
+    "bitsandbytes>=0.49,<1",
+    "datasets>=4.3,<5",
+    "json_repair>=0.55,<1",
+    "ollama>=0.6,<1",
+    "openai>=2.8,<3",
+    "peft>=0.18,<1",
+    "pydantic>=2.12,<3",
+    "scikit-learn>=1.7,<2",
+    "torch==2.10.0",
+    "transformers>=4.57.5,<5.0.0",  # 同时满足 unsloth 与 vllm 0.18 的区间
+    "trl==0.24.0",
+    "unsloth==2026.3.3",
+    "vllm==0.18.0",
+]
+
+[tool.uv.dependency-groups]
+# 全量微调依赖按 Python 3.11/3.12 解析（与 requirements 冻结时的环境一致）
+full = { requires-python = ">=3.11,<3.13" }
