@@ -14,7 +14,8 @@
 %  array, tabularx, xcolor, colortbl, subfig, microtype, ...)
 %=================================================================
 \usepackage{makecell}          % \makecell used in RQ3 tables
-\usepackage{hyperref}          % \url{} in abstract / datasets footnote
+% NOTE: hyperref is loaded automatically by tsp.cls at begin{document}
+%       (see \hyperrefpackage in the cls). Do NOT load it here — option clash.
 \graphicspath{{./Definitions/}{./Figures/}}  % figures resolved from both dirs
 
 %=================================================================
@@ -97,7 +98,7 @@
 
 \availabilityofdataandmaterials{The datasets used in this study are openly available in LogHub at \url{https://github.com/logpai/loghub}. The source code is available at \url{https://github.com/WenTesla/LogIC}.}
 
-\ethics{This article does not contain any studies with human participants or animals performed by any of the authors.}
+\ethicsapproval{This article does not contain any studies with human participants or animals performed by any of the authors.}
 
 \conflictsofinterest{The authors declare no conflict of interest.}
 
