@@ -1,0 +1,14 @@
+% 日志异常检测的重要性
+Log anomaly detection is a critical task for ensuring the reliability of distributed systems.
+% 已存在的传统异常检测的问题
+However, existing methods are predominantly limited to binary anomaly classification and lack effective explainability mechanisms, thereby constraining their practical utility in production environments. 
+% 引入LLM,并强调他们的问题
+While Large Language Models (LLMs) possess extensive pre-trained knowledge and show potential in log operations and maintenance, applying them directly to log anomaly detection is challenging due to a lack of domain-specific insights and specialized analytical capabilities.
+% 提出我们的方法-LogIC
+To address these challenges, this paper proposes LogIC, a framework that leverages LLMs to achieve accurate and interpretable log-based anomaly detection. 
+To mitigate the high costs associated with training and deploying LLMs, this study optimizes state-of-the-art open-source LLMs by combining knowledge distillation with Quantized Low-Rank Adaptation (QLoRA) fine-tuning. 
+This approach enhances log understanding and domain adaptation capabilities, enabling efficient deployment on consumer-grade hardware. 
+% 实验结果
+Empirical results on two benchmark datasets demonstrate that the proposed method not only significantly improves key anomaly detection metrics but also provides interpretability for detection results, offering a solution that balances performance and efficiency for intelligent operations and maintenance.
+% 开源
+Code is available at https://github.com/WenTesla/LogIC

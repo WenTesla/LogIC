@@ -1,0 +1,69 @@
+% 1.大背景 （不变）
+Log anomaly detection is a fundamental cornerstone for ensuring the reliability and stability of modern large-scale IT systems\cite{Deldari2021AIOps}. 
+
+% 2.传统的机器学习和深度学习只提供二分类结果，无可解释性 
+Deep learning-based sequence modeling methods have been widely adopted for log anomaly detection. Representative works include LSTM-based DeepLog \cite{DeepLog}, semantics-aware LogAnomaly \cite{LogAnomaly}, Transformer-based LogBERT \cite{LogBert}, and LogOW \cite{LogOW} designed for open-world settings. These methods achieve high detection accuracy and low inference latency by learning temporal patterns of normal logs. 
+However, as illustrated in Fig. \ref{fig:traditional_work}, they merely output binary classification results without providing any human-readable rationales, thereby lacking the inherent interpretability required to help operators understand the underlying causes. 
+
+Beyond these accuracy-oriented designs, a line of research has explicitly pursued interpretable log anomaly detection. FedXLog \cite{FedXLog}, for example, builds a federated and lightweight framework for heterogeneous logs in distributed environments, where explainability is enhanced through federated gradient-trajectory aggregation and hash feature alignment. Such methods, however, are tailored to distributed federated settings and derive explanations from the parameter-aggregation process, rather than yielding natural-language rationales for individual anomalies under local deployment constraints. 
+
+
+\begin{figure}[tbh]
+    \centering
+    \vspace{-6pt} % 标题向上贴
+    \includegraphics[width=0.5\linewidth]{traditional.pdf}
+    \vspace{-4pt} % 标题向上贴
+    \caption{Traditional workflow of log anomaly detection}
+    \label{fig:traditional_work}
+\end{figure}
+
+
+% 3.引入LLM的优势
+Large Language Models (LLMs) offer a compelling alternative by virtue of their strong semantic understanding and natural language generation capabilities. 
+% 具有可解释性
+By framing log entries as textual sequences, LLMs can not only detect deviations from normal patterns but also provide human-readable explanations for their predictions, thereby enhancing interpretability\cite{LLM-LADE}. 
+% 具有泛化的推理能力
+Moreover, their few-shot and zero-shot reasoning abilities enable adaptation to diverse log formats without extensive retraining.
+
+% 4.转折：无法直接应用于日志异常检测
+Nevertheless, directly applying off-the-shelf LLMs to log anomaly detection faces notable challenges. 
+% LLM缺少其专业能力和特定领域的见解，
+First, general-purpose LLMs are pretrained on broad corpora and lack domain-specific knowledge of system internals, log semantics, and failure modes prevalent in IT operations. This deficiency leads to the well-documented "false positive explosion" problem in zero-shot LLM approaches, most notably LogPrompt \cite{LogPrompt}, which misclassifies numerous benign system deviations as anomalies despite achieving extremely high recall rates.
+% 幻觉问题
+Second, LLMs may generate plausible but factually incorrect hallucinations, which could mislead operators during incident response. Even retrieval-augmented generation methods such as LogRAG \cite{LogRAG}, which attempt to mitigate this issue by injecting external domain knowledge bases, cannot fully eliminate hallucinated causal links, misinterpreted system states, or irrelevant diagnostic suggestions.
+% 经过我们的实验：大参数的LLM推理能力强，知识储备多，小参数下反之 （我们的独到之处）
+More importantly, our preliminary study reveals a clear capability gap across model scales: large-parameter LLMs tend to exhibit stronger reasoning and more faithful, domain-grounded interpretations of logs, whereas small-parameter LLMs—although far more practical for on-premise deployment—often struggle with domain understanding and generate unreliable rationales (Fig.~\ref{fig:gap}). 
+% 总结
+Therefore, bridging the gap between generic language understanding and specialized, trustworthy log analysis under realistic deployment constraints remains a critical open problem.
+
+\begin{figure}[bth]
+    \centering
+    \includegraphics[width=1.0\linewidth]{cot_gap.pdf}
+    \caption{The capability gap in reasoning and explanation generation between large- and small- scale LLMs (e.g., Qwen3)}
+    \label{fig:gap}
+\end{figure}
+
+% 5.过渡部分重点写--要求点题LogIC，既点出可解释性Interpretability Capability，又表示Logic Resoning
+To address these challenges, we propose \textbf{LogIC}, a novel framework designed to endow log anomaly detection with enhanced \textbf{Log} \textbf{I}nterpretability and \textbf{C}omprehension, driven by step-by-step \textbf{logic}al reasoning.
+% 方法
+Recognizing the practical deployment bottlenecks associated with massive LLMs, LogIC leverages a knowledge distillation and fine-tuning paradigm. 
+Specifically, we extract the advanced reasoning processes (e.g., Chain-of-Thought rationales) and domain knowledge from large-scale LLMs to construct high-quality instruction datasets, which are then used to fine-tune efficient, small-parameter LLMs.
+% 1.降低计算成本和部署规模 2.提高异常检测能力和知识储备
+This design not only drastically reduces the computational and deployment overhead of LLM-based log anomaly detection, but also equips the fine-tuned small model with anomaly detection capability and enriched domain knowledge.
+
+% 6.总结贡献
+In summary, our main contributions are as follows:
+\begin{itemize}
+% 我们通过知识蒸馏和微调的方法将大参数下的LLM的推理能力和知识储备迁移到小参数的LLM中。
+  \item We propose a novel framework that distills the advanced reasoning capabilities and extensive domain knowledge from large-parameter LLMs into efficient, small-parameter LLMs via instruction fine-tuning and knowledge distillation.
+
+% 研究了不同参数本地LLM和不同提示词下的效果
+  \item We systematically explore the efficacy of locally deployed LLMs for log anomaly detection across diverse parameter scales and prompting strategies. Our empirical study uncovers the unexploited potential of small-parameter LLMs, demonstrating that massive parameter scale is not a strict prerequisite for high-quality and privacy-preserving log analysis.
+
+% 在两个数据集上验证，经过微调和知识蒸馏，模型的指标提升，解释性和推理能力更强
+  \item We conduct extensive experiments on two real-world log datasets. The results demonstrate that our distilled small LLMs not only achieve significant improvements in detection metrics over their base counterparts but also exhibit superior interpretability, providing highly reliable natural language explanations for the detected anomalies.
+
+
+\end{itemize}
+
+

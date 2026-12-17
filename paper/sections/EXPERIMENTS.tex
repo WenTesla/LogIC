@@ -1,0 +1,250 @@
+
+To systematically evaluate the proposed framework, we address the following research questions:
+\begin{itemize}
+    % RQ1: 性能对比 --不变
+    \item \textbf{RQ1: Overall Performance.} How does the proposed \textbf{LogIC} framework perform in log anomaly detection compared to state-of-the-art (SOTA) deep learning methods and existing LLM-based approaches?
+    % RQ2: 不同大模型参数下的不同提示词如何影响日志异常检测的指标
+    \item \textbf{RQ2: Impact of Prompting Strategies and Fine-Tuning.} 
+    How do zero-shot prompting and chain-of-thought (CoT) reasoning affect detection performance compared to our fine-tuning approach?
+    % RQ3: 可解释性和推理能力
+    \item \textbf{RQ3: Interpretability and Reasoning ability.}
+    After undergoing knowledge distillation and fine-tuning, has the reasoning and explanation ability of the small-parameter LLM improved?
+\end{itemize}
+
+\subsection{Experimental Setup}
+
+\paragraph{Datasets} We conduct our experiments on two widely-used open datasets (BGL and Spirit) from LogHub~\cite{Loghub}\footnote{\url{https://github.com/logpai/loghub}}. 
+Each log in these two datasets is manually labeled as normal or anomalous. 
+\textbf{BGL}~\cite{BGL} is collected from a supercomputing system at Lawrence Livermore National Labs (LLNL). It contains 4,747,963 logs, among which 348,460 are labeled as anomalous (7.34\%). 
+\textbf{Spirit}~\cite{BGL} is aggregated from the Spirit supercomputing system at Sandia National Labs. 
+In our experiments, we utilize the first 5 million log lines from Spirit dataset, containing 764,500 anomalous instances (15.29\%).
+
+% 之前的工作也是序列集评价
+Although our approach processes textual sequences, for fair comparison with sequence-based deep learning methods, we uniformly evaluate all methods at the sequence level. 
+We follow common practice and partition the log sequences using a non-overlapping sliding window of size 60 for all methods to ensure a fair sequence-level comparison.
+% 划分策略
+We select the first 70\% of each dataset based on their timestamps for training and use the remaining 30\% for testing.
+
+\paragraph{Evaluation Metrics.} 
+
+We report three standard classification metrics: Precision ($P$), Recall ($R$), and F1-score ($F1 = 2 \cdot \frac{P \times R}{P + R}$).
+
+\paragraph{Baselines.} We compare \textbf{LogIC} with two lines of SOTA methods: 
+\begin{itemize}
+    \item \textbf{DL-based methods}: DeepLog~\cite{DeepLog}, LogAnomaly~\cite{LogAnomaly}, LogBERT~\cite{LogBert}, and LogOW~\cite{LogOW}. 
+    \item \textbf{LLM-based methods}: LogPrompt~\cite{LogPrompt} and LogRAG~\cite{LogRAG}.
+\end{itemize}
+
+\paragraph{Implementation Details.}
+% 硬件细节
+All experiments are conducted on a workstation equipped with a i9-12900K CPU, a single NVIDIA GeForce RTX 3090 GPU with 24 GB VRAM. 
+The software environment consists of Python 3.10, CUDA 12.4, and the Unsloth framework~\cite{unsloth} for efficient QLoRA fine-tuning and 4-bit quantization.
+
+
+% 选择开源LLM中的Qwen系列，r=16，32和lora_alpha=32，64 和epochs=2
+We conduct experiments on the open-source Qwen3 and 3.5 large language model series\footnote{
+https://www.modelscope.cn/collections/Qwen/Qwen35
+}.
+For QLoRA settings, we explore two configurations: rank $r \in \{16, 32\}$ and LoRA alpha $\alpha \in \{32, 64\}$.
+All models are fine-tuned with a fixed number of epochs $= 2$.The optimizer uses AdamW with an initial learning rate of 1e-4. Batch size is set to 24 with gradient accumulation. We adopt a linear warm-up ratio of 0.1 and cosine learning rate decay for stable training.
+
+
+% ================= RQ1 =================
+\subsection{RQ1: Overall Performance Comparison}
+
+\begin{table}[bth]
+% \renewcommand{\arraystretch}{1.2}
+\caption{Overall Performance Comparison with Baselines (RQ1).} 
+\label{tab:main_results}
+\centering
+% \scriptsize % 文字缩小一号
+\small
+\setlength{\tabcolsep}{3pt} % 列间距收紧
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l l c c c c c c}
+\toprule
+\multirow{2}{*}{\textbf{Category}} & \multirow{2}{*}{\textbf{Methods}} & \multicolumn{3}{c}{\textbf{BGL}} & \multicolumn{3}{c}{\textbf{Spirit}} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8}
+& & Pre & Rec & F1 & Pre & Rec & F1 \\
+\midrule
+\multirow{4}{*}{DL}  
+& DeepLog      & 90.2\% & 70.6\% & 79.2\% & 85.3\% & 72.1\% & 78.2\% \\
+& LogAnomaly   & 92.1\% & 71.3\% & 80.3\% & 87.6\% & 73.8\% & 80.1\% \\
+& LogBERT      & 90.1\% & 92.7\% & 91.4\% & 88.4\% & 91.2\% & 89.8\% \\
+& LogOW        & 87.7\% & 86.2\% & 86.9\% & 89.3\% & 91.5\% & 90.4\% \\
+\midrule
+\multirow{5}{*}{LLM} 
+& LogPrompt    & 24.9\% & 83.4\% & 38.4\% & 29.0\% & \textbf{99.9\%} & 45.0\% \\
+& LogRAG       & 76.8\% & 83.2\% & 79.8\% & 96.5\% & 74.5\% & 84.1\% \\
+
+& \textbf{LogIC(Qwen3.5-2B)} & 82.9\% & 82.0\% & 82.5\% & 98.5\% & 73.6\% & 84.2\% \\
+
+& \textbf{LogIC(Qwen3-4B) }  & 93.2\% & 94.0\% & 93.6\% & 70.3\% & 83.0\% & 76.1\% \\
+
+ & \textbf{LogIC(Qwen3-8B)}   & \textbf{94.1\%} & \textbf{94.5\%} & \textbf{94.3\%} & \textbf{99.1\%} & 95.8\% & \textbf{97.4\%} \\
+
+
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+
+% 提出问题
+In this RQ, we explore the detection effectiveness of LogIC against baseline methods. 
+
+% 通用的LLM
+As shown in Table~\ref{tab:main_results}, zero-shot LLMs like LogPrompt~\cite{LogPrompt} without task-specific adaptation consistently achieve high recall but suffer from severely low precision, often misclassifying normal log events as anomalies (i.e., high false positives).
+% LogRag 由于注入Rag指标有所提高
+Compared to the basic Prompt approach, LogRAG demonstrates notable improvements by injecting external knowledge through retrieval mechanisms.
+% 我们的方法
+Our LogIC framework, which combines parameter-efficient fine-tuning with structured reasoning, achieves state-of-the-art performance across both datasets. 
+% 8B
+LogIC (Qwen3-8B) attains 94.3\% F1 on BGL and 97.4\% on Spirit, significantly outperforming all baseline methods. 
+% 2B (值得注意是，即使是轻量化的2B模型也能取得良好的效果)
+Notably, even the lightweight 2B model (LogIC with Qwen3.5-2B) achieves well performance, reaching 82.5\% F1 on BGL and 84.2\% on Spirit. 
+This demonstrates that fine-tuning effectively transfers anomaly detection capabilities into models, making it suitable for resource-constrained deployment scenarios.
+
+Through fine-tuning enables the model to internalize log-specific patterns and anomaly signatures, thereby reducing false positives.
+
+
+% ================= RQ2 =================
+\subsection{RQ2: Impact of Prompting Strategies and Fine-Tuning}
+\begin{figure}[bht]
+    \centering
+    \includegraphics[width=0.8\linewidth]{prompts.pdf}
+    \caption{Different prompting strategies employed for log anomaly detection}
+    \label{fig:Prompts}
+\end{figure}
+
+% 提出问题:为啥需要微调
+To understand why task-specific tuning is necessary, we investigate the impact of different prompting strategies directly applied to off-the-shelf LLMs without fine-tuning. 
+
+We designed two distinct prompt templates (Figure~\ref{fig:Prompts}, Detailed prompt words can be found in our code: \textit{Prompt-A} directly queries the model for classification.
+\textit{Prompt-B} explicitly incorporates chain-of-thought (CoT) guidance.
+
+\begin{table}[h!]
+% \renewcommand{\arraystretch}{1.2}
+\caption{Effectiveness of Prompting Strategies (RQ2).} 
+\label{tab:ablation_prompts}
+\centering
+\small
+\setlength{\tabcolsep}{3pt} % 列间距收紧
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{l c c c c c c}
+\toprule
+\multirow{2}{*}{\textbf{Model \& Strategy}} & \multicolumn{3}{c}{\textbf{BGL}} & \multicolumn{3}{c}{\textbf{Spirit}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+& Pre & Rec & F1 & Pre & Rec & F1 \\
+\midrule
+\multicolumn{7}{l}{\textit{\textbf{4B Parameter Scale}}} \\
+Qwen3-4B (Prompt-A) & 23.5\% & \textbf{95.7\%} & 37.8\% & 34.1\% & \textbf{100.0\%} & 50.9\% \\
+Qwen3-4B (Prompt-B) & 32.2\% & 89.3\% & 47.3\% & 40.7\% & 76.8\% & 53.2\% \\
+\rowcolor{gray!10}
+\textbf{LogIC (Qwen3-4B)} & \textbf{93.2\%} & 94.0\% & \textbf{93.6\%} & \textbf{70.3\%} & 83.0\% & \textbf{76.1\%} \\
+\midrule
+\multicolumn{7}{l}{\textit{\textbf{8B Parameter Scale}}} \\
+Qwen3-8B (Prompt-A) & 29.9\% & \textbf{99.5\%} & 46.0\% & 50.8\% & 99.4\% & 67.3\% \\
+Qwen3-8B (Prompt-B) & 71.7\% & 96.9\% & 82.4\% & 40.3\% & \textbf{99.8\%} & 57.4\% \\
+\rowcolor{gray!10}
+\textbf{LogIC (Qwen3-8B)} & \textbf{94.1\%} & 94.5\% & \textbf{94.3\%} & \textbf{99.1\%} & 95.8\% & \textbf{97.4\%} \\
+\midrule
+\multicolumn{7}{l}{\textit{\textbf{Max Powerful closed-code state-of-the-art LLM (API)}}} \\
+GPT 5.2 (Prompt-A) & 30.6\% & 65.0\% & 41.6\% & 38.2\% & 98.1\% & 55.0\% \\
+GPT 5.2 (Prompt-B) & 55.7\% & 85.1\% & 67.3\% & 62.4\% & 91.5\% & 74.2\% \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+As observed in Table~\ref{tab:ablation_prompts}, zero-shot LLMs similar to LogPrompt heavily suffer from a "false positive explosion". This occurs because general-purpose LLMs lack domain-specific anomaly signatures, interpreting any slight system deviation as an anomaly. Crucially, this performance bottleneck persists even among state-of-the-art closed-source models, which fail to achieve satisfactory metrics despite their superior general capabilities.
+
+Introducing CoT reasoning (Prompt-B) improves the F1-score in most cases (e.g., Qwen3-8B on BGL jumps from 46.0\% to 82.4\%). The explicit reasoning steps force the model to evaluate the log logic before making a decision. However, without domain-specific knowledge internalization, the performance remains unstable across different datasets (e.g., F1 drops from 67.3\% to 57.4\% on Spirit for Qwen3-8B). 
+
+By fine-tuning, the model can understand the actual abnormal patterns in the system.
+
+% ================= RQ3 =================
+\subsection{RQ3: Interpretability and Reasoning Ability}
+
+\begin{table*}[bht]
+\centering
+\caption{Comprehensive Evaluation Criteria for Explainability and Reasoning.}
+\label{tab:evaluation_criteria}
+% \renewcommand{\arraystretch}{1.3}
+\footnotesize   % 比 \small 更小，单栏最舒服
+\setlength{\tabcolsep}{2pt} % 缩小列间距，压缩表格宽度
+% \setlength{\tabcolsep}{4pt} 
+% \scriptsize
+\begin{tabularx}{\textwidth}{c X X X}
+% \begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+
+\toprule
+\textbf{Scores} & \multicolumn{1}{c}{\textbf{Usefulness}} & \multicolumn{1}{c}{\textbf{Readability}} & \multicolumn{1}{c}{\textbf{Reasoning Ability}} \\
+\midrule
+\textbf{1} & Lacks diagnostic value; provides only a binary label without justification. & Contains numerous unintelligible elements or grammatical errors. & Absence of logical steps; merely reproduces raw log data. \\
+\midrule
+\textbf{2} & Irrelevant or factually inconsistent with the system state. & Mostly readable but contains frequent grammar issues or unclear phrases. & Severe logical flaws, contradictions, or hallucinated causal links. \\
+\midrule
+\textbf{3} & Supports anomaly prediction but lacks actionable system-level detail. & Minor grammar issues; some domain terms require refinement. & Basic logic present but steps are fragmented or causal links are missing. \\
+\midrule
+\textbf{4} & Accurate and relevant; helps reduce false positives and guides analysis. & Clear and grammatically correct; few technical terms need polish. & Clear step-by-step reasoning with minor imperfections. \\
+\midrule
+\textbf{5} & Highly detailed; aids rapid anomaly confirmation and mitigation. & Flawless grammar, detailed, and highly professional for IT operations. & Expert-level causal deduction; flawless reasoning chain leading to root cause. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+
+
+% 解释评分标准
+To comprehensively and quantitatively evaluate the quality of the generated explanations, we introduce a customized 5-point Likert scale tailored for IT operations. 
+As detailed in Table~\ref{tab:evaluation_criteria}, the assessment comprises three distinct dimensions: \textit{Usefulness}, \textit{Readability}, and \textit{Reasoning Ability}.
+
+% 评分细节 (LLM-as-a-Judge) 
+To conduct a fair and objective assessment, we randomly sample 50 anomalous log sequences from both the BGL and Spirit datasets. We then prompt both the zero-shot baselines and our distilled models to generate explanations. 
+The generated text, including the explicit CoT trajectories and final resolutions, are extracted and preserved. 
+Following the recent LLM-as-a-Judge paradigm, we employ the state-of-the-art GPT-5.2 model as an impartial automated evaluator to blindly score these responses based on our predefined criteria.
+
+Table~\ref{tab:interpretability_results} reports the average scores across all evaluated dimensions and datasets.
+The results clearly illustrate the superiority of our distillation strategy.
+
+% 表格 - 表示平均分
+\begin{table*}[h!]
+\centering
+\caption{Interpretability and Reasoning \textbf{Average Score} Rated by GPT-5.2}
+\label{tab:interpretability_results}
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabular}{l c c c c c c c}
+\toprule
+\scriptsize % 文字缩小一号
+\setlength{\tabcolsep}{3pt} % 列间距收紧
+\multirow{2}{*}{\textbf{Models}} & \multicolumn{2}{c}{\textbf{Usefulness}} & \multicolumn{2}{c}{\textbf{Readability}} & \multicolumn{2}{c}{\makecell{\textbf{Reasoning} \\ \textbf{Ability}}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& \textbf{BGL} & \textbf{Spirit} & \textbf{BGL} & \textbf{Spirit} & \textbf{BGL} & \textbf{Spirit} \\
+\midrule
+% Zero-shot baselines
+Qwen3-4B (Base)          & 3.50 & 3.71 & 4.20 & 4.09 & 3.63 & 3.80 \\
+Qwen3-7B (Base)          & \textbf{4.20} & 4.25 & 4.70 & 4.60 & 4.20 & 4.30 \\
+DeepSeek-R1 (Teacher)    & 4.15 & \textbf{4.56} & \textbf{4.89} & \textbf{4.93} & \textbf{4.42} &\textbf{4.77} \\
+\midrule
+% Distillation results 
+\rowcolor{gray!10}
+\textbf{Qwen3-4B (Distill)} & 4.02 & 4.38 & 4.71 & 4.82 & \textbf{4.18} & \textbf{4.55} \\
+\rowcolor{gray!10}
+\textbf{Qwen3-7B (Distill)} & \textbf{4.10} & \textbf{4.41} & \textbf{4.75} & \textbf{4.96} & 4.10 & 4.54 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+% 可读性都很好
+The base student models achieve decent scores in \textit{Readability}, proving that modern LLMs inherently possess good natural language generation capabilities. 
+% Usefulness和 Reasoning Ability 得分稍逊,与Teacher有所差异 需要修改
+However, they exhibited notable deficiencies in \textit{Usefulness} and \textit{Reasoning Ability}, yielding comparatively lower scores relative to the teacher model.
+After undergoing knowledge distillation from the teacher model, the distilled student models show substantial improvements across all metrics. 
+
+% 总结
+Overall, the proposed rationale distillation successfully bridges the capacity gap. It empowers parameter-efficient small language models to transcend black-box classification, achieving teacher-level interpretability and serving as trustworthy diagnostic assistants for system operators.
+
+

@@ -1,0 +1,111 @@
+%=================================================================
+% LogIC — CMC journal version (template-adapted from WISA 2026 camera-ready)
+% Journal: Computers, Materials & Continua (CMC)
+% Section: TC: Data-Intelligence Empowered Information Systems
+% Build: pdflatex (from this directory; uses Definitions/ and Figures/)
+%=================================================================
+\documentclass[cmc,article,submit,moreauthors,pdftex]{Definitions/tsp}
+\input{Definitions/package}
+\input{Definitions/unicode}
+
+%=================================================================
+% Preamble additions required by the paper
+% (template loads: amsmath, amssymb, graphicx, booktabs, multirow,
+%  array, tabularx, xcolor, colortbl, subfig, microtype, ...)
+%=================================================================
+\usepackage{makecell}          % \makecell used in RQ3 tables
+\usepackage{hyperref}          % \url{} in abstract / datasets footnote
+\graphicspath{{./Definitions/}{./Figures/}}  % figures resolved from both dirs
+
+%=================================================================
+% Front matter — journal metadata (assigned by the Editorial Office)
+%=================================================================
+\continuouspages{}
+\firstpage{1}
+\makeatletter
+\setcounter{page}{\@firstpage}
+\makeatother
+\pubvolume{0}
+\issuenum{0}
+\elocationid{0}
+\articlenumber{0}
+\pubyear{2027}
+\doiyear{2027}
+\copyrightyear{2027}
+\datereceived{Day Month Year}
+\dateaccepted{Day Month Year}
+\dateonlinefirst{}
+\datepublished{Day Month Year}
+
+%=================================================================
+% Title / Authors / Affiliations
+%=================================================================
+\Title{LogIC: Accurate and Interpretable Log Anomaly Detection with Distilled LLMs}
+
+\Author{Bowen Zhang\textsuperscript{1}, Chunbo Liu\textsuperscript{2,*} and Zhaojun Gu\textsuperscript{2}}
+
+\AuthorNames{Bowen Zhang, Chunbo Liu and Zhaojun Gu}
+
+\address{%
+\textsuperscript{1}School of Computer and Artificial Intelligence, Civil Aviation University of China, Tianjin 300300, China
+
+\textsuperscript{2}Information Security Evaluation Center, Civil Aviation University of China, Tianjin 300300, China
+}%
+
+\corres{Corresponding Author: Chunbo Liu. Email: cbliu@cauc.edu.cn}
+
+\firstnote{An early version of this work appeared in Proceedings of WISA 2026, paper P00365. This journal version substantially extends it with additional experiments, baselines, and interpretability analysis.} % Source declaration of the conference version
+
+%=================================================================
+% Abstract (200-400 words for research article, no citations)
+%=================================================================
+\abstract{Log anomaly detection is a critical task for ensuring the reliability of distributed systems. However, existing methods are predominantly limited to binary anomaly classification and lack effective explainability mechanisms, thereby constraining their practical utility in production environments. While Large Language Models (LLMs) possess extensive pre-trained knowledge and show potential in log operations and maintenance, applying them directly to log anomaly detection is challenging due to a lack of domain-specific insights and specialized analytical capabilities. To address these challenges, this paper proposes LogIC, a framework that leverages LLMs to achieve accurate and interpretable log-based anomaly detection. To mitigate the high costs associated with training and deploying LLMs, this study optimizes state-of-the-art open-source LLMs by combining knowledge distillation with Quantized Low-Rank Adaptation (QLoRA) fine-tuning. This approach enhances log understanding and domain adaptation capabilities, enabling efficient deployment on consumer-grade hardware. Empirical results on two benchmark datasets demonstrate that the proposed method not only significantly improves key anomaly detection metrics but also provides interpretability for detection results, offering a solution that balances performance and efficiency for intelligent operations and maintenance. Code is available at https://github.com/WenTesla/LogIC}
+
+\keyword{Log anomaly detection; Large Language Model (LLM); Interpretability; Knowledge distillation; QLoRA}
+
+%=================================================================
+\begin{document}
+
+\section{Introduction}
+\label{sect:intro}
+\input{sections/INTRODUCTION}
+
+\section{Preliminaries}
+\label{sect:prelim}
+\input{sections/PRELIMINARIES}
+
+\section{Design of LogIC}
+\label{sect:design}
+\input{sections/Design}
+
+\section{Experiments}
+\label{sect:experiments}
+\input{sections/EXPERIMENTS}
+
+\section{Conclusion}
+\label{sect:conclusion}
+\input{sections/CONCLUSION}
+
+%=================================================================
+% Declarations (required by CMC)
+%=================================================================
+\acknowledgement{This work was supported by National Natural Science Foundation of China (U2333201), National Key R\&D Program of China (2021YFF0603902), and Civil Aviation Safety Capacity Building Foundation of China (PESA2024111, RJ2025039).}
+
+\funding{This work was supported by National Natural Science Foundation of China (U2333201), National Key R\&D Program of China (2021YFF0603902), and Civil Aviation Safety Capacity Building Foundation of China (PESA2024111, RJ2025039).}
+
+\authorcontributions{Conceptualization, Zhaojun Gu and Chunbo Liu; methodology, Zhaojun Gu and Bowen Zhang; software, Bowen Zhang; validation, Bowen Zhang; writing---original draft preparation, Zhaojun Gu and Bowen Zhang; writing---review and editing, Chunbo Liu; supervision, Chunbo Liu; funding acquisition, Chunbo Liu. All authors reviewed the results and approved the final version of the manuscript.}
+
+\availabilityofdataandmaterials{The datasets used in this study are openly available in LogHub at \url{https://github.com/logpai/loghub}. The source code is available at \url{https://github.com/WenTesla/LogIC}.}
+
+\ethics{This article does not contain any studies with human participants or animals performed by any of the authors.}
+
+\conflictsofinterest{The authors declare no conflict of interest.}
+
+%=================================================================
+% References (Vancouver style, via BibTeX)
+%=================================================================
+\reftitle{References}
+\bibliographystyle{Definitions/vancouver}
+\bibliography{ref}
+
+\end{document}

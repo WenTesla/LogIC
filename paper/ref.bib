@@ -1,0 +1,335 @@
+@inproceedings{DeepLog,
+author = {Du, Min and Li, Feifei and Zheng, Guineng and Srikumar, Vivek},
+title = {DeepLog: Anomaly Detection and Diagnosis from System Logs through Deep Learning},
+year = {2017},
+isbn = {9781450349468},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+
+doi = {10.1145/3133956.3134015},
+abstract = {Anomaly detection is a critical step towards building a secure and trustworthy system. The primary purpose of a system log is to record system states and significant events at various critical points to help debug system failures and perform root cause analysis. Such log data is universally available in nearly all computer systems. Log data is an important and valuable resource for understanding system status and performance issues; therefore, the various system logs are naturally excellent source of information for online monitoring and anomaly detection. We propose DeepLog, a deep neural network model utilizing Long Short-Term Memory (LSTM), to model a system log as a natural language sequence. This allows DeepLog to automatically learn log patterns from normal execution, and detect anomalies when log patterns deviate from the model trained from log data under normal execution. In addition, we demonstrate how to incrementally update the DeepLog model in an online fashion so that it can adapt to new log patterns over time. Furthermore, DeepLog constructs workflows from the underlying system log so that once an anomaly is detected, users can diagnose the detected anomaly and perform root cause analysis effectively. Extensive experimental evaluations over large log data have shown that DeepLog has outperformed other existing log-based anomaly detection methods based on traditional data mining methodologies.},
+booktitle = {Proceedings of the 2017 ACM SIGSAC Conference on Computer and Communications Security},
+pages = {1285–1298},
+numpages = {14},
+keywords = {anomaly detection, deep learning, log data analysis},
+location = {Dallas, Texas, USA},
+series = {CCS '17}
+}
+
+@inproceedings{LogAnomaly,
+author = {Meng, Weibin and Liu, Ying and Zhu, Yichen and Zhang, Shenglin and Pei, Dan and Liu, Yuqing and Chen, Yihao and Zhang, Ruizhi and Tao, Shimin and Sun, Pei and Zhou, Rong},
+title = {Loganomaly: unsupervised detection of sequential and quantitative anomalies in unstructured logs},
+year = {2019},
+isbn = {9780999241141},
+publisher = {AAAI Press},
+abstract = {Recording runtime status via logs is common for almost computer system, and detecting anomalies in logs is crucial for timely identifying malfunctions of systems. However, manually detecting anomalies for logs is time-consuming, error-prone, and infeasible. Existing automatic log anomaly detection approaches, using indexes rather than semantics of log templates, tend to cause false alarms. In this work, we propose LogAnomaly, a framework to model a log stream as a natural language sequence. Empowered by template2vec, a novel, simple yet effective method to extract the semantic information hidden in log templates, LogAnomaly can detect both sequential and quantitive log anomalies simultaneously, which has not been done by any previous work. Moreover, LogAnomaly can avoid the false alarms caused by the newly appearing log templates between periodic model retrainings. Our evaluation on two public production log datasets show that LogAnomaly outperforms existing log-based anomaly detection methods.},
+booktitle = {Proceedings of the 28th International Joint Conference on Artificial Intelligence},
+pages = {4739–4745},
+numpages = {7},
+location = {Macao, China},
+series = {IJCAI'19}
+}
+
+
+@INPROCEEDINGS{PleLog,
+  author={Yang, Lin and Chen, Junjie and Wang, Zan and Wang, Weijing and Jiang, Jiajun and Dong, Xuyuan and Zhang, Wenbin},
+  booktitle={2021 IEEE/ACM 43rd International Conference on Software Engineering: Companion Proceedings (ICSE-Companion)}, 
+  title={PLELog: Semi-Supervised Log-Based Anomaly Detection via Probabilistic Label Estimation}, 
+  year={2021},
+  volume={},
+  number={},
+  pages={230-231},
+  keywords={Training;Estimation;Training data;Probabilistic logic;Labeling;Anomaly detection;Software engineering},
+  doi={10.1109/ICSE-Companion52605.2021.00106}}
+
+
+
+@INPROCEEDINGS{LogBert,
+  author={Guo, Haixuan and Yuan, Shuhan and Wu, Xintao},
+  booktitle={2021 International Joint Conference on Neural Networks (IJCNN)}, 
+  title={LogBERT: Log Anomaly Detection via BERT}, 
+  year={2021},
+  volume={},
+  number={},
+  pages={1-8},
+  keywords={Training;Computational modeling;Bit error rate;Neural networks;Transformers;Minimization;Natural language processing},
+  doi={10.1109/IJCNN52387.2021.9534113}}
+
+
+@INPROCEEDINGS{Drain3,
+  author={He, Pinjia and Zhu, Jieming and Zheng, Zibin and Lyu, Michael R.},
+  booktitle={2017 IEEE International Conference on Web Services (ICWS)}, 
+  title={Drain: An Online Log Parsing Approach with Fixed Depth Tree}, 
+  year={2017},
+  volume={},
+  number={},
+  pages={33-40},
+  keywords={Web services;Runtime;Analytical models;Data models;Training;Anomaly detection;Log parsing;Online algorithm;Log analysis;Web service management},
+  doi={10.1109/ICWS.2017.13}}
+
+
+@article{LogOW,
+title = {LogOW: A semi-supervised log anomaly detection model in open-world setting},
+journal = {Journal of Systems and Software},
+volume = {222},
+pages = {112305},
+year = {2025},
+issn = {0164-1212},
+doi = {https://doi.org/10.1016/j.jss.2024.112305},
+author = {Jingwei Ye and Chunbo Liu and Zhaojun Gu and Zhikai Zhang and Xuying Meng and Weiyao Zhang and Yujun Zhang},
+keywords = {Semi-supervised, Log anomaly detection, Open-world, Uncertainty estimation, Incremental pre-training, Cold-start},
+abstract = {Log anomaly detection is a method for finding abnormal behavior and faults in systems. However, existing methods face two main challenges: the open-world problem and the cold-start problem. The open-world problem means that the test set may contain new classes that are not in the training set, while the cold-start problem means that the initial training data are scarce, both for normal and abnormal log sequences. Most existing methods assume a closed-world setting and rely on sufficient normal data, which limits their adaptability to new log environments. We propose LogOW, a novel log anomaly detection model that can learn from a few normal log sequences. The model finds emerging normal log sequences in the open-world setting through the open-world sample retrieval module. Through the incremental pre-training module, these log sequences are fine-tuned in an online mode for model parameters. First, we train a basic model from normal log sequences using Masked-Language Modeling(MLM). During the testing phase, we then combine the anomaly score and the uncertainty score obtained through a novel dynamic multi-mask to distinguish closed-world normal log sequences from the test set. Next, we cluster the open-world log sequences based on fused sequence and count features, and identify the abnormal ones and the new normal ones. Finally, we update our model with the new normal sequences in the next time period. Experiments on three log datasets and real-world airport logs show that our model outperforms traditional models in the open-world and lack of training data setting.}
+}
+
+
+
+# loghub
+@article{Loghub,
+       author = {{Zhu}, Jieming and {He}, Shilin and {He}, Pinjia and {Liu}, Jinyang and {Lyu}, Michael R.},
+        title = "{Loghub: A Large Collection of System Log Datasets for AI-driven Log Analytics}",
+      journal = {arXiv e-prints},
+     keywords = {Computer Science - Software Engineering},
+         year = 2020,
+        month = aug,
+          eid = {arXiv:2008.06448},
+        pages = {arXiv:2008.06448},
+          doi = {10.48550/arXiv.2008.06448},
+archivePrefix = {arXiv},
+       eprint = {2008.06448},
+ primaryClass = {cs.SE},
+       adsurl = {https://ui.adsabs.harvard.edu/abs/2020arXiv200806448Z},
+      adsnote = {Provided by the SAO/NASA Astrophysics Data System}
+}
+
+
+
+
+# BGL
+@inproceedings{BGL,
+  title={Supercomputers are people, too: a human-factors approach to log-data analysis},
+  author={Oliner, Adam and Stearley, Jon},
+  booktitle={Proceedings of the 37th Annual IEEE/IFIP International Conference on Dependable Systems and Networks},
+  pages={521--526},
+  year={2007},
+  organization={IEEE}
+}
+
+
+
+
+@inproceedings{Dragoni2017Microservices,
+  author    = {Dragoni, Nicola and Giallorenzo, Saverio and Lafuente, Alberto Lluch and Mazzara, Manuel and Montesi, Fabrizio and Mustafin, Ruslan and Safina, Larisa},
+  title     = {Microservices: Yesterday, Today, and Tomorrow},
+  booktitle = {Present and Ulterior Software Engineering},
+  year      = {2017},
+  pages     = {195--216},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-319-67425-4_12}
+}
+
+% [2]  
+@inproceedings{Deldari2021AIOps,
+  author    = {Deldari, Saina and Sharma, Taneea and Zand, Maryam and Liu, Jiacheng and Al-Rfou, Rami and Ram, Ashwin},
+  title     = {A Survey on Practical AIOps},
+  booktitle = {Proceedings of the 2nd ACM SIGKDD Workshop on AI in Finance},
+  year      = {2021},
+  doi       = {10.1145/3474371.3474373}
+}
+
+% [3]  
+@article{He2018TDSC,
+  author  = {He, Pinjia and Zhu, Jieming and He, Shilin and Li, Jian and Lyu, Michael R.},
+  title   = {Towards Automated Log Parsing for Large-Scale Log Data Analysis},
+  journal = {IEEE Transactions on Dependable and Secure Computing},
+  volume  = {15},
+  number  = {6},
+  pages   = {931--944},
+  year    = {2018},
+  doi     = {10.1109/TDSC.2018.2850784}
+}
+
+
+@article{He2017LogADSurvey,
+  author  = {He, Shilin and Zhu, Jieming and He, Pinjia and Lyu, Michael R.},
+  title   = {Experience Report: System Log Analysis for Anomaly Detection},
+  journal = {Proceedings of the 28th International Symposium on Software Reliability Engineering (ISSRE)},
+  year    = {2017},
+  pages   = {207--218},
+  doi     = {10.1109/ISSRE.2017.26}
+}
+
+
+
+
+@article{LogDatasets,
+author = {Landauer, Max and Skopik, Florian and Wurzenberger, Markus},
+title = {A Critical Review of Common Log Data Sets Used for Evaluation of Sequence-Based Anomaly Detection Techniques},
+year = {2024},
+issue_date = {July 2024},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {1},
+number = {FSE},
+url = {https://doi.org/10.1145/3660768},
+doi = {10.1145/3660768},
+abstract = {Log data store event execution patterns that correspond to underlying workflows of systems or applications. While most logs are informative, log data also include artifacts that indicate failures or incidents. Accordingly, log data are often used to evaluate anomaly detection techniques that aim to automatically disclose unexpected or otherwise relevant system behavior patterns. Recently, detection approaches leveraging deep learning have increasingly focused on anomalies that manifest as changes of sequential patterns within otherwise normal event traces. Several publicly available data sets, such as HDFS, BGL, Thunderbird, OpenStack, and Hadoop, have since become standards for evaluating these anomaly detection techniques, however, the appropriateness of these data sets has not been closely investigated in the past. In this paper we therefore analyze six publicly available log data sets with focus on the manifestations of anomalies and simple techniques for their detection. Our findings suggest that most anomalies are not directly related to sequential manifestations and that advanced detection techniques are not required to achieve high detection rates on these data sets.},
+journal = {Proc. ACM Softw. Eng.},
+month = jul,
+articleno = {61},
+numpages = {22},
+keywords = {anomaly detection, data sets, log data analysis}
+}
+
+
+@inproceedings{LogPrompt,
+  title={Interpretable Online Log Analysis Using Large Language Models with Prompt Strategies},
+  author={Liu, Yilun and Tao, Shimin and Meng, Weibin and Wang, Jingyu and Ma, Wenbing and Chen, Yuhang and Zhao, Yanqing and Yang, Hao and Jiang, Yanfei},
+  booktitle={Proceedings of the 46th International Conference on Program Comprehension (ICPC 2024)},
+  year={2024},
+  organization={ACM}
+}
+
+@INPROCEEDINGS{LogRAG,
+  author={Zhang, Wanhao and Zhang, Qianli and Yu, Enyu and Ren, Yuxiang and Meng, Yeqing and Qiu, Mingxi and Wang, Jilong},
+  booktitle={2024 IEEE 35th International Symposium on Software Reliability Engineering (ISSRE)}, 
+  title={Leveraging RAG-Enhanced Large Language Model for Semi-Supervised Log Anomaly Detection}, 
+  year={2024},
+  volume={},
+  number={},
+  pages={168-179},
+  abstract={Log-based anomaly detection is critical in monitoring the operations of information systems and in the real-time reporting of system failures. Utilizing deep learning-based log anomaly detection methods facilitates effective detection of anomalies within logs. However, existing methods are greatly dependent on log parsers, and parsing errors can considerably affect downstream anomaly detection tasks. Additionally, methods that predict the next log event in a sequence are susceptible to the instability of sequences and the emergence of unseen logs as systems evolve, resulting in a higher false positive rate. In this paper, we put forward LogRAG, a semi-supervised log anomaly detection framework based on retrieval-augmented generation (RAG). This framework conducts phased detection using both Log Tokens and Log Templates to mitigate the impact of log parsing errors. It also utilizes a single-class classifier to model the normal behavior of the system, thereby circumventing the effects of unstable sequences. Finally, it employs large language model (LLM) empowered by RAG to reevaluate detected anomalous logs, thereby improving accuracy. LogRAG demonstrates a 15% improvement in F1 Score on the BGL dataset and a 60% improvement on the Spirit dataset when compared to the previous best semi-supervised learning algorithm.},
+  keywords={Analytical models;Accuracy;Large language models;Software algorithms;Semisupervised learning;Real-time systems;Software reliability;Anomaly detection;Monitoring;Information systems;Log Analysis;Log Anomaly Detection;Deep Learning;Large Language Model;Retrieval-Augmented Generation},
+  doi={10.1109/ISSRE62328.2024.00026},
+  ISSN={2332-6549},
+  month={Oct},}
+
+
+@article{LLM-LADE,
+author = {Zhang, Zhiwei and Li, Saifei and Zhang, Lijie and Ye, Jianbin and Hu, Chunduo and Yan, Lianshan},
+title = {LLM-LADE: Large language model-based log anomaly detection with explanation},
+year = {2026},
+issue_date = {Sep 2025},
+publisher = {Elsevier Science Publishers B. V.},
+address = {NLD},
+volume = {326},
+number = {C},
+issn = {0950-7051},
+url = {https://doi.org/10.1016/j.knosys.2025.114064},
+journal = {Know.-Based Syst.},
+month = jan,
+numpages = {11},
+keywords = {Log anomaly detection, Log analysis, Large language model, Fine-tuning, Online optimization}
+}
+
+
+@misc{qwen3technicalreport,
+      title={Qwen3 Technical Report}, 
+      author={Qwen Team},
+      year={2025},
+      eprint={2505.09388},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2505.09388}, 
+}
+
+@misc{LoRA,
+      title={LoRA: Low-Rank Adaptation of Large Language Models}, 
+      author={Edward J. Hu and Yelong Shen and Phillip Wallis and Zeyuan Allen-Zhu and Yuanzhi Li and Shean Wang and Lu Wang and Weizhu Chen},
+      year={2021},
+      eprint={2106.09685},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2106.09685}, 
+}
+
+@inproceedings{QLoRA,
+      title={QLoRA: Efficient Finetuning of Quantized LLMs},
+      author={Dettmers, Tim and Pagnoni, Artidoro and Holtzman, Ari and Zettlemoyer, Luke},
+      booktitle={Advances in Neural Information Processing Systems},
+      volume={36},
+      pages={10088--10120},
+      year={2023},
+      eprint={2305.14314},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2305.14314}, 
+}
+
+@inproceedings{COT,
+      title={Chain-of-Thought Prompting Elicits Reasoning in Large Language Models},
+      author={Wei, Jason and Wang, Xuezhi and Schuurmans, Dale and Bosma, Maarten and Ichter, Brian and Xia, Fei and Chi, Ed and Le, Quoc and Zhou, Denny},
+      booktitle={Advances in Neural Information Processing Systems},
+      volume={35},
+      pages={24824--24837},
+      year={2022},
+      eprint={2201.11903},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2201.11903}, 
+}
+
+@misc{unsloth,
+  author = {Han, Daniel and Han, Michael and {Unsloth team}},
+  title = {Unsloth},
+  year = {2023},
+  publisher = {GitHub},
+  url = {https://github.com/unslothai/unsloth}
+}
+
+@misc{DeepSeek-R1,
+      title={DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning},
+      author={{DeepSeek-AI}},
+      year={2025},
+      publisher={arXiv preprint},
+      eprint={2501.12948},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2501.12948}, 
+}
+
+@misc{Qwen3-5,
+    title = {Qwen3.5: Accelerating Productivity with Native Multimodal Agents},
+    url = {https://qwen.ai/blog?id=qwen3.5},
+    author = {Qwen Team},
+    month = {February},
+    year = {2026},
+}
+
+@InProceedings{COT-WISA,
+author="Jiang, Baoxing
+and Han, Chunyan
+and Zhu, Jingjing
+and Xia, Xin
+and Ju, Shenggen",
+editor="Yang, Shiyu
+and Mao, Jiali
+and Yu, Minghe
+and Jin, Cheqing
+and Chao, Lemen",
+title="Chain of Thought and Reinforcement Learning Based Low-Resource Named Entity Recognition Model",
+booktitle="Web Information Systems and Applications",
+year="2026",
+publisher="Springer Nature Singapore",
+address="Singapore",
+pages="510--522",
+abstract="Deep learning has significantly advanced named entity recognition (NER), but its performance gains largely depend on large-scale annotated data. In most domains, however, annotated resources remain scarce, and building integrated datasets is costly. The emergence of large language models (LLMs) and prompt learning offers new approaches to mitigate this dependence and address NER tasks in low-resource settings. Yet, existing prompt-based methods often lack sufficient contextual semantic information for entities and fail to fully exploit the relations between entities and their types, making it difficult to capture and optimize entity boundaries and quantity information explicitly. To address these challenges, we design an entity knowledge--enhanced prompt framework that integrates the chain-of-thought paradigm with LoRA fine-tuning. This approach enriches contextual information and guides the model to acquire entity knowledge before prediction. Furthermore, by constructing entity-level preference data and applying the DPO algorithm, we incorporate boundary and quantity information to alleviate category confusion and boundary offset issues. Extensive experiments on four benchmark datasets demonstrate the effectiveness of the proposed method.",
+isbn="978-981-95-6426-2"
+}
+
+% [CANDIDATE — not yet cited] FedXLog: related work by the author's senior lab-mate.
+% CMC 2026, 87(3):94. DOI: 10.32604/cmc.2026.077388
+% Suggested citation points (see discussion): Introduction (explainable / federated
+% log anomaly detection), Preliminaries (knowledge distillation), or the
+% journal-version extension of Related Work.
+@article{FedXLog,
+  author  = {Gu, Zhaojun and Yue, Wenlong and Liu, Chunbo},
+  title   = {Explainable Anomaly Detection for System Logs in Distributed Environments},
+  journal = {Computers, Materials \& Continua},
+  volume  = {87},
+  number  = {3},
+  pages   = {94},
+  year    = {2026},
+  doi     = {10.32604/cmc.2026.077388},
+  url     = {https://www.techscience.com/cmc/v87n3/66965}
+}
+
