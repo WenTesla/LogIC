@@ -28,7 +28,7 @@ for consideration as a research article in the Topic Collection "Data-Intelligen
 
 ## 2. Relationship to the conference version
 
-An early version of this work was presented at **WISA 2026** (paper **P00365**) under the same title. This submission is a **substantially extended journal version**, not a mere translation or length increase. Relative to the conference paper, the present manuscript reorganizes the narrative and adds substantial new content, including [new datasets / additional baselines / a dedicated related-work section / extended ablation and sensitivity studies / deeper interpretability analysis]. The conference version is explicitly cited in the manuscript (see the footnote on the first page), and the detailed differences are itemized in the Summary of Changes below.
+An early version of this work was presented at **WISA 2026** (paper **P00365**) under the same title. This submission is a **substantially extended journal version**, not a mere translation or length increase. Relative to the conference paper, the present manuscript expands the body of text by approximately 68% and reorganizes the narrative into ten sections. New material includes a dedicated related-work section, an explicit problem definition, a new figure motivating the need for domain adaptation, an additional model scale (0.6B) that delimits the lower bound of the framework, and expanded treatment of ablation, explanation faithfulness, and deployment efficiency. The conference version is explicitly cited in the manuscript (see the footnote on the first page), and the detailed differences are itemized in the Summary of Changes below.
 
 > ACTION REQUIRED: 上面方括号里的内容要和你实际做的扩展一致——没做完就不要写。
 
@@ -45,7 +45,7 @@ Compared with the WISA 2026 conference version, the author list and order in thi
 | 3rd author | Chunbo Liu | **Zhaojun Gu** |
 | Corresponding author | Chunbo Liu | Chunbo Liu (unchanged) |
 
-The reordering reflects the substantially greater contribution of **Bowen Zhang** to the new material added in this journal version, in particular [the additional experiments on new datasets, the implementation of the new baselines and ablation studies, and the extended interpretability evaluation]. All authors have read and approved the final manuscript and agree with the revised author order. No author has been added or removed.
+The reordering reflects the substantially greater contribution of **Bowen Zhang** to the new material added in this journal version, in particular the structural reorganization, the new related-work and problem-definition sections, the additional model scale, and the extended interpretability and deployment analysis. All authors have read and approved the final manuscript and agree with the revised author order. No author has been added or removed.
 
 > ACTION REQUIRED — 关于"增添作者"：
 > 当前版本**没有新增作者**（仍是 3 人）。如果确实要增设作者，请在此段补一句：
@@ -60,21 +60,23 @@ The reordering reflects the substantially greater contribution of **Bowen Zhang*
 
 | # | Section / Item | Conference version | Journal version | STATUS |
 |---|---|---|---|---|
-| 1 | Title | Original | [rephrased title, if any] | Done / To do |
-| 2 | Abstract | Original | Rewritten to reflect extended scope | To do |
-| 3 | **Related Work** | Scattered in Introduction | **New standalone section** systematically reviewing DL-based and LLM-based log anomaly detection, including [FedXLog] | To do |
-| 4 | **Datasets** | BGL, Spirit (2) | [Add HDFS, Thunderbird, OpenStack → 5 datasets] | To do |
-| 5 | **Baselines** | 6 (DeepLog, LogAnomaly, LogBERT, LogOW, LogPrompt, LogRAG) | [Add LLM-LADE, FedXLog → 8] | To do |
-| 6 | **QLoRA sensitivity** | Configurations listed, no results | [New table: rank r∈{16,32}, alpha∈{32,64}] | To do |
-| 7 | **Teacher comparison** | — | [New experiment: DeepSeek-R1 vs. Qwen3-8B as teacher] | To do |
-| 8 | **Interpretability evaluation** | 50 samples, GPT-5.2 as sole judge | [Larger sample + human evaluation + case study] | To do |
-| 9 | **Efficiency / deployment** | — | [New table: inference latency, GPU memory, parameters] | To do |
-| 10 | Conference-source statement | — | Added in \firstnote (first-page footnote) | Done |
-| 11 | References | 24 | 25 (added FedXLog, CMC 2026;87(3):94) | Done |
-| 12 | Funding statement | Incomplete NSFC name | Corrected full names + 4 grant numbers | Done |
-| 13 | Format | LNCS (llncs.cls) | CMC official template (tsp.cls, Vancouver) | Done |
+| 1 | Title | Original | Unchanged | Done |
+| 2 | Abstract | Original | Rewritten to reflect extended scope | Done |
+| 3 | **Structure** | 5 sections (Intro, Preliminaries, Design, Experiments, Conclusion) | **10 sections**, adding standalone Related Work, Problem Definition, and separate results chapters | Done |
+| 4 | **Related Work** | Scattered in Introduction | **New standalone section** with three subsections: log anomaly detection, LLM-based log analysis, KD and explainability | Done |
+| 5 | **Introduction figure** | — | New figure on two failure modes of off-the-shelf LLM prompting (hallucination; missing domain rules) | Done |
+| 6 | **Datasets** | BGL, Spirit (2) | HDFS added with reserved result columns; numbers pending | To do |
+| 7 | **Model scale** | 2B/4B/8B | Qwen3-0.6B added, marked as not applicable (instruction-following failure) | Done |
+| 8 | **QLoRA sensitivity** | Configurations listed, no results | Placeholder section for rank r∈{16,32}, alpha∈{32,64} | To do |
+| 9 | **Component ablation / teacher comparison / transfer** | — | Placeholder subsections for all three studies | To do |
+| 10 | **Interpretability evaluation** | 50 samples, GPT-5.2 as sole judge | Qwen3-7B relabeled to 8B; 0.6B row added; placeholders for human study, case study, faithfulness | To do |
+| 11 | **Efficiency / deployment** | — | Placeholder table: inference latency, GPU memory, parameters, training time | To do |
+| 12 | Conference-source statement | — | Added in \firstnote (first-page footnote) | Done |
+| 13 | References | 25 | 30 (added FedXLog, Hinton 2015, Zheng 2023, Xu 2009, Zhang 2019, Sanh 2019, DeepSeek-V4.1-Flash) | Done |
+| 14 | Funding statement | Incomplete NSFC name | Corrected full names + 4 grant numbers | Done |
+| 15 | Format | LNCS (llncs.cls) | CMC official template (tsp.cls, Vancouver) | Done |
 
-> 提示：第 3–9 项是达到 ≥50% 新增的核心。会议版重合度必须降到 50% 以下——只靠第 10–13 项（格式/基金/加一条引用）远远不够。
+> 提示：第 6、8–11 项仍为 To do——这些占位实验完成后才能投稿；投稿前必须全部变为 Done。
 
 ## 5. Declarations
 

@@ -60,9 +60,9 @@
 %=================================================================
 % Abstract (200-400 words for research article, no citations)
 %=================================================================
-\abstract{Log anomaly detection is a critical task for ensuring the reliability of distributed systems. However, existing methods are predominantly limited to binary anomaly classification and lack effective explainability mechanisms, thereby constraining their practical utility in production environments. While Large Language Models (LLMs) possess extensive pre-trained knowledge and show potential in log operations and maintenance, applying them directly to log anomaly detection is challenging due to a lack of domain-specific insights and specialized analytical capabilities. To address these challenges, this paper proposes LogIC, a framework that leverages LLMs to achieve accurate and interpretable log-based anomaly detection. To mitigate the high costs associated with training and deploying LLMs, this study optimizes state-of-the-art open-source LLMs by combining knowledge distillation with Quantized Low-Rank Adaptation (QLoRA) fine-tuning. This approach enhances log understanding and domain adaptation capabilities, enabling efficient deployment on consumer-grade hardware. Empirical results on two benchmark datasets demonstrate that the proposed method not only significantly improves key anomaly detection metrics but also provides interpretability for detection results, offering a solution that balances performance and efficiency for intelligent operations and maintenance. Code is available at https://github.com/WenTesla/LogIC}
+\abstract{Log anomaly detection is critical to the reliability of large-scale distributed systems, yet most existing approaches return only binary verdicts and offer no account of why an event is anomalous. Large Language Models (LLMs) can in principle supply natural-language rationales, but applying them off the shelf to raw logs is unreliable: without domain rules they confuse benign warnings with genuine faults, and without grounding they fabricate plausible causal chains. We present LogIC, a framework that turns a large reasoning model into a small, deployable log analyst. A teacher LLM generates chain-of-thought explanations, verdicts, and candidate resolutions for anomalous log sequences; these are combined with classification instructions into a mixed corpus that fine-tunes a quantized student via QLoRA. The resulting model performs anomaly detection and, when an anomaly is flagged, produces a human-readable explanation in the same pass. We further examine where this transfer breaks down: a 0.6B student lacks the instruction-following ability to produce valid outputs at all, which delimits the minimum viable scale for this design. Experiments on two supercomputing log datasets show that LogIC improves detection performance over deep-learning and LLM-based baselines while approaching the explanatory quality of its teacher, and we report the latency, memory, and parameter costs of the resulting models. The study isolates the contribution of each component through ablation, analyzes cross-dataset generalization, and evaluates explanation faithfulness with both automated and human judges. Code is available at https://github.com/WenTesla/LogIC}
 
-\keyword{Log anomaly detection; Large Language Model (LLM); Interpretability; Knowledge distillation; QLoRA}
+\keyword{Log anomaly detection; Large Language Model (LLM); Interpretability; Knowledge distillation}
 
 %=================================================================
 \begin{document}
@@ -71,17 +71,37 @@
 \label{sect:intro}
 \input{sections/INTRODUCTION}
 
-\section{Preliminaries}
-\label{sect:prelim}
-\input{sections/PRELIMINARIES}
+\section{Related Work}
+\label{sect:related}
+\input{sections/RELATED_WORK}
 
-\section{Design of LogIC}
-\label{sect:design}
-\input{sections/Design}
+\section{Problem Definition}
+\label{sect:problem}
+\input{sections/PROBLEM_DEFINITION}
 
-\section{Experiments}
-\label{sect:experiments}
-\input{sections/EXPERIMENTS}
+\section{LogIC Framework}
+\label{sect:framework}
+\input{sections/FRAMEWORK}
+
+\section{Experimental Methodology}
+\label{sect:methodology}
+\input{sections/METHODOLOGY}
+
+\section{Detection Performance}
+\label{sect:detection}
+\input{sections/DETECTION}
+
+\section{Ablation and Generalization Analysis}
+\label{sect:ablation}
+\input{sections/ABLATION}
+
+\section{Explanation Faithfulness and Human Evaluation}
+\label{sect:explanation}
+\input{sections/EXPLANATION}
+
+\section{Efficiency and Deployment Analysis}
+\label{sect:efficiency}
+\input{sections/EFFICIENCY}
 
 \section{Conclusion}
 \label{sect:conclusion}

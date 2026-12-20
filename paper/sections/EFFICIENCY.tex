@@ -1,0 +1,26 @@
+A central claim of this work is that distillation and QLoRA make LLM-based log analysis deployable on consumer-grade hardware. This section makes that claim measurable.
+
+\begin{table}[h!]
+\caption{Deployment cost of the distilled students. Values marked TBD will be filled after the measurement runs.}
+\label{tab:efficiency}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c c}
+\toprule
+\textbf{Model} & \textbf{Total params} & \textbf{Trainable params} & \textbf{Inference memory} & \textbf{Latency (ms/seq)} & \textbf{Training time} \\
+\midrule
+Qwen3-0.6B (student) & 0.6B & TBD & TBD & TBD & TBD \\
+Qwen3.5-2B (student) & 2B & TBD & TBD & TBD & TBD \\
+Qwen3-4B (student)   & 4B & TBD & TBD & TBD & TBD \\
+Qwen3-8B (student)   & 8B & TBD & TBD & TBD & TBD \\
+DeepSeek-V4.1-Flash (teacher, API) & --- & --- & --- & TBD & --- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+We report the following quantities for each distilled student: total parameter count, the number of trainable LoRA parameters, peak inference memory on the 24\,GB RTX 3090, per-sequence inference latency, and total fine-tuning time. The teacher is included only for latency comparison, since API-based inference has no local memory or training cost. \emph{All measurements are being collected; the table above is a placeholder that will be completed before submission.}
+
+Once filled, these numbers will answer RQ4 directly: they will show the cost of the accuracy gains in Table~\ref{tab:main_results} and indicate which student size offers the best trade-off for online deployment. We expect the 2B and 4B students to be the practical operating points, with the 8B student as the accuracy-oriented upper bound. The reported latency is measured on a single consumer GPU; results on other hardware may differ, and we do not claim hardware-independent timings.

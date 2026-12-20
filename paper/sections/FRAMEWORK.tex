@@ -1,0 +1,39 @@
+We now elaborate on the development pipeline of \textsc{LogIC}, a specialized language model tailored for log anomaly detection. As shown in Fig.~\ref{fig:Design}, the framework consists of four components: log preprocessing, teacher data construction, multi-objective distillation, and inference and deployment.
+
+\begin{figure*}[thb]
+    \centering
+    \scriptsize
+\includegraphics[width=1.0\linewidth]{design.pdf}
+    \caption{Overview of the \textsc{LogIC} framework.}
+    \label{fig:Design}
+\end{figure*}
+
+\subsection{Log preprocessing}
+
+Raw log streams are inherently unstructured and noisy. To mitigate this, we utilize Drain3~\cite{Drain3} to parse raw text into structured log events, distinguishing constant templates from dynamic variables (masked as \texttt{<*>}). Subsequently, consecutive parsed logs are aggregated into template sequences via a non-overlapping sliding window of size 60. To adhere to the context-window constraints of the LLM, excessively long sequences are condensed. The same preprocessing pipeline is applied in both training and deployment so that the student sees an identical input format.
+
+\subsection{Teacher data construction}
+
+This stage produces the supervision used to train the student. We leverage a powerful reasoning model, DeepSeek-V4.1-Flash~\cite{DeepSeek-V41-Flash}, as a root-cause analyst. Given an anomalous log sequence $S_{\text{anomaly}}$, the teacher generates an interpretation $T_{\text{explanation}}$, a CoT trace $T_{\text{cot}}$, and a potential resolution $T_{\text{resolutions}}$. These fields are assembled into a generative instruction that asks the student to explain \emph{why} the sequence is anomalous and what should be done next.
+
+In parallel, we construct classification instructions from the ground-truth labels $y \in \{\text{Normal}, \text{Anomaly}\}$ available in the datasets. The two sources are combined into one mixed corpus. The generation process was designed so that the rationale content is contextually relevant and diverse; examples of the prompting strategy are shown in Fig.~\ref{fig:Prompts} and the full templates are released with our code.
+
+\subsection{Multi-objective distillation}
+
+Rather than training separate models or adopting a complex multi-stage pipeline, we formulate both detection and explanation as a unified instruction-tuning problem. Mixing classification prompts and generative CoT prompts in a single corpus lets the student learn a shared representation in which discriminative pattern matching and semantic reasoning reinforce each other. This design draws on the observation that CoT reasoning improves small models in low-resource domains~\cite{COT-WISA}.
+
+LoRA~\cite{LoRA} fine-tunes a pre-trained model by injecting trainable low-rank matrices into selected linear layers while keeping the original weights frozen. For a weight matrix $W \in \mathbb{R}^{d \times k}$, the update is parameterized as
+\begin{equation}
+W' = W + \Delta W,\quad \Delta W = BA,
+\end{equation}
+where $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times k}$, and $r \ll \min(d,k)$. QLoRA~\cite{QLoRA} further quantizes the frozen base weights to 4-bit (NF4) and keeps the adapters in higher precision, enabling fine-tuning under limited hardware budgets.
+
+The mixed corpus consists of triplets $\{x_i, y_i, I_i\}$, where $x_i$ is the input log sequence, $y_i$ is the expected output text (either a binary label or a CoT explanation), and $I_i$ is the task instruction. We concatenate $I_i$ and $x_i$ before feeding them to the model $M$ and minimize
+\begin{equation}
+\theta^{*}=\arg\min_{\theta}\frac{1}{N}\sum_{i=1}^{N}\mathcal{L}\left(M_{\theta}(x_{i},I_{i}),y_{i}\right),
+\end{equation}
+where $\theta$ denotes the trainable adapter parameters and $N$ the number of training samples. Because the same objective covers both response types, the student is optimized jointly for accurate detection and faithful explanation generation.
+
+\subsection{Inference and deployment}
+
+During deployment, each incoming log stream is processed by the same preprocessing pipeline and fed to the distilled student. The model first predicts an anomaly label; when an anomaly is detected, it additionally generates a \emph{Why} explanation and a CoT-style rationale to assist operators in incident triage. The 4-bit base weights and the LoRA adapters are loaded together on a single GPU, and the two outputs are produced in one generation pass rather than by invoking a separate teacher. Section~\ref{sect:efficiency} reports the resulting latency, memory footprint, and parameter count.

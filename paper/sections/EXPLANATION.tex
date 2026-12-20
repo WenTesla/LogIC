@@ -1,0 +1,69 @@
+\subsection{Evaluation criteria}
+
+To quantify the quality of the generated explanations, we introduce a customized 5-point Likert scale tailored for IT operations. As detailed in Table~\ref{tab:evaluation_criteria}, the assessment comprises three dimensions: \textit{Usefulness}, \textit{Readability}, and \textit{Reasoning Ability}.
+
+\begin{table*}[bht]
+\centering
+\caption{Comprehensive evaluation criteria for explainability and reasoning.}
+\label{tab:evaluation_criteria}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\textwidth}{c X X X}
+\toprule
+\textbf{Scores} & \multicolumn{1}{c}{\textbf{Usefulness}} & \multicolumn{1}{c}{\textbf{Readability}} & \multicolumn{1}{c}{\textbf{Reasoning Ability}} \\
+\midrule
+\textbf{1} & Lacks diagnostic value; provides only a binary label without justification. & Contains numerous unintelligible elements or grammatical errors. & Absence of logical steps; merely reproduces raw log data. \\
+\midrule
+\textbf{2} & Irrelevant or factually inconsistent with the system state. & Mostly readable but contains frequent grammar issues or unclear phrases. & Severe logical flaws, contradictions, or hallucinated causal links. \\
+\midrule
+\textbf{3} & Supports anomaly prediction but lacks actionable system-level detail. & Minor grammar issues; some domain terms require refinement. & Basic logic present but steps are fragmented or causal links are missing. \\
+\midrule
+\textbf{4} & Accurate and relevant; helps reduce false positives and guides analysis. & Clear and grammatically correct; few technical terms need polish. & Clear step-by-step reasoning with minor imperfections. \\
+\midrule
+\textbf{5} & Highly detailed; aids rapid anomaly confirmation and mitigation. & Flawless grammar, detailed, and highly professional for IT operations. & Expert-level causal deduction; flawless reasoning chain leading to root cause. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Automated evaluation}
+
+Following the LLM-as-a-Judge paradigm~\cite{Zheng2023Judge}, we randomly sample 50 anomalous log sequences from both BGL and Spirit, prompt each model to generate an explanation, and have GPT-5.2 blindly score the responses against the criteria above. We report the average scores in Table~\ref{tab:interpretability_results}.
+
+\begin{table*}[h!]
+\centering
+\caption{Interpretability and reasoning average scores rated by GPT-5.2 (1--5 scale). ``--'': no valid explanation was produced, so the score is not applicable.}
+\label{tab:interpretability_results}
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabular}{l c c c c c c c}
+\toprule
+\multirow{2}{*}{\textbf{Models}} & \multicolumn{2}{c}{\textbf{Usefulness}} & \multicolumn{2}{c}{\textbf{Readability}} & \multicolumn{2}{c}{\makecell{\textbf{Reasoning} \\ \textbf{Ability}}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& \textbf{BGL} & \textbf{Spirit} & \textbf{BGL} & \textbf{Spirit} & \textbf{BGL} & \textbf{Spirit} \\
+\midrule
+Qwen3-0.6B           & -- & -- & -- & -- & -- & -- \\
+Qwen3-4B (Base)      & 3.50 & 3.71 & 4.20 & 4.09 & 3.63 & 3.80 \\
+Qwen3-8B (Base)      & \textbf{4.20} & 4.25 & 4.70 & 4.60 & 4.20 & 4.30 \\
+DeepSeek-V4.1-Flash (Teacher)& 4.15 & \textbf{4.56} & \textbf{4.89} & \textbf{4.93} & \textbf{4.42} & \textbf{4.77} \\
+\midrule
+\rowcolor{gray!10}
+\textbf{Qwen3-4B (Distill)} & 4.02 & 4.38 & 4.71 & 4.82 & \textbf{4.18} & \textbf{4.55} \\
+\rowcolor{gray!10}
+\textbf{Qwen3-8B (Distill)} & \textbf{4.10} & \textbf{4.41} & 4.75 & \textbf{4.96} & 4.10 & 4.54 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Qwen3-0.6B has no applicable score (marked ``--'') because it cannot produce a valid explanation, consistent with the detection results. Base students already score well on \textit{Readability}, confirming that modern LLMs generate fluent text without task-specific training. They are weaker on \textit{Usefulness} and \textit{Reasoning Ability}, however, and distillation narrows this gap: the 4B distilled student gains on all six reported cells relative to its base, and the 8B distilled student improves on four of six while approaching the teacher's scores. We note that the teacher itself does not dominate every cell (e.g., the 8B base scores higher on BGL usefulness), which is consistent with known position and verbosity biases in LLM-as-a-Judge~\cite{Zheng2023Judge}. This motivates the human evaluation below.
+
+\subsection{Human evaluation}
+
+To reduce reliance on a single automated judge, we will ask 2--3 human raters familiar with system operations to score a larger sample using the same rubric. We will report inter-rater agreement (Cohen's $\kappa$) and the correlation between human scores and GPT-5.2 scores. \emph{This evaluation is pending.}
+
+\subsection{Case study}
+
+We will present 2--3 concrete anomalies with the explanations produced by the teacher, the distilled student, and the zero-shot baseline, side by side. This makes concrete the difference between a grounded causal chain and a fluent but unsupported one. \emph{This case study is pending.}
+
+\subsection{Faithfulness check}
+
+Readability is not the same as faithfulness. We will check whether each event cited in an explanation actually appears in the input sequence (grounding rate) and count fabricated causal links. \emph{Results are pending.}

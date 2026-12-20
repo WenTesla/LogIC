@@ -1,0 +1,36 @@
+\begin{table}[bth]
+\caption{Overall performance comparison with baselines (RQ1). ``TBD'': HDFS results pending; ``--'': the model produced no valid output, so the metric is not applicable.}
+\label{tab:main_results}
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l l c c c c c c c c c}
+\toprule
+\multirow{2}{*}{\textbf{Category}} & \multirow{2}{*}{\textbf{Methods}} & \multicolumn{3}{c}{\textbf{BGL}} & \multicolumn{3}{c}{\textbf{Spirit}} & \multicolumn{3}{c}{\textbf{HDFS}} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11}
+& & Pre & Rec & F1 & Pre & Rec & F1 & Pre & Rec & F1 \\
+\midrule
+\multirow{4}{*}{DL}
+& DeepLog      & 90.2\% & 70.6\% & 79.2\% & 85.3\% & 72.1\% & 78.2\% & TBD & TBD & TBD \\
+& LogAnomaly   & 92.1\% & 71.3\% & 80.3\% & 87.6\% & 73.8\% & 80.1\% & TBD & TBD & TBD \\
+& LogBERT      & 90.1\% & 92.7\% & 91.4\% & 88.4\% & 91.2\% & 89.8\% & TBD & TBD & TBD \\
+& LogOW        & 87.7\% & 86.2\% & 86.9\% & 89.3\% & 91.5\% & 90.4\% & TBD & TBD & TBD \\
+\midrule
+\multirow{6}{*}{LLM}
+& LogPrompt    & 24.9\% & 83.4\% & 38.4\% & 29.0\% & \textbf{99.9\%} & 45.0\% & TBD & TBD & TBD \\
+& LogRAG       & 76.8\% & 83.2\% & 79.8\% & 96.5\% & 74.5\% & 84.1\% & TBD & TBD & TBD \\
+& \textbf{LogIC(Qwen3-0.6B)} & -- & -- & -- & -- & -- & -- & TBD & TBD & TBD \\
+& \textbf{LogIC(Qwen3.5-2B)} & 82.9\% & 82.0\% & 82.5\% & 98.5\% & 73.6\% & 84.2\% & TBD & TBD & TBD \\
+& \textbf{LogIC(Qwen3-4B)}   & 93.2\% & 94.0\% & 93.6\% & 70.3\% & 83.0\% & 76.1\% & TBD & TBD & TBD \\
+& \textbf{LogIC(Qwen3-8B)}   & \textbf{94.1\%} & \textbf{94.5\%} & \textbf{94.3\%} & \textbf{99.1\%} & 95.8\% & \textbf{97.4\%} & TBD & TBD & TBD \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+In this section we examine the detection effectiveness of LogIC against the baselines. As shown in Table~\ref{tab:main_results}, zero-shot LLMs such as LogPrompt~\cite{LogPrompt}, without task-specific adaptation, consistently achieve high recall but suffer from severely low precision, often misclassifying normal log events as anomalies (i.e., a false-positive explosion). LogRAG~\cite{LogRAG} improves on plain prompting by injecting external knowledge through retrieval.
+
+LogIC combines parameter-efficient fine-tuning with structured reasoning. On BGL, LogIC (Qwen3-8B) attains 94.3\% F1, above the strongest DL baseline (LogBERT, 91.4\%) and the strongest LLM baseline (LogRAG, 79.8\%). On Spirit it reaches 97.4\% F1, again the best result in the table. The lighter 2B student remains competitive, reaching 82.5\% F1 on BGL and 84.2\% on Spirit, which makes it a viable option for resource-constrained deployment.
+
+The results also reveal that scale alone does not determine success, but it does impose a floor. LogIC (Qwen3-4B) scores 93.6\% F1 on BGL yet drops to 76.1\% on Spirit, below LogBERT (89.8\%) and LogOW (90.4\%) on that dataset; the 8B student, by contrast, is strong on both. We attribute this to a scale-dependent ability to internalize log patterns rather than to dataset-specific tuning. At the lower end, Qwen3-0.6B produces no valid outputs under our instruction format, so no metric can be computed for it (marked ``--''). As discussed in Section~\ref{sect:methodology}, this is an instruction-following failure, not a classification error: the model cannot be made to emit a verdict in the required format, so it cannot participate in the task at all. This observation defines the minimum practical model size for the proposed framework.

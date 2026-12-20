@@ -1,0 +1,65 @@
+To systematically evaluate the proposed framework, we address the following research questions:
+\begin{itemize}
+    \item \textbf{RQ1: Detection Performance.} How does \textsc{LogIC} perform in log anomaly detection compared to state-of-the-art deep learning methods and existing LLM-based approaches?
+    \item \textbf{RQ2: Ablation and Generalization.} Which components of LogIC are responsible for the gains, and do the learned patterns transfer across datasets and prompting strategies?
+    \item \textbf{RQ3: Explanation Faithfulness.} After distillation and fine-tuning, do the small models produce explanations that are faithful and useful, as judged by both LLMs and humans?
+    \item \textbf{RQ4: Efficiency and Deployment.} What are the parameter, latency, and memory costs of the distilled models, and are they practical on consumer-grade hardware?
+\end{itemize}
+
+\subsection{Datasets}
+
+We conduct our experiments on widely-used open datasets from LogHub~\cite{Loghub}\footnote{\url{https://github.com/logpai/loghub}}. Each log entry is labeled as normal or anomalous.
+
+\textbf{BGL}~\cite{BGL} is collected from a supercomputing system at Lawrence Livermore National Labs (LLNL). It contains 4,747,963 logs, of which 348,460 are labeled anomalous (7.34\%).
+
+\textbf{Spirit}~\cite{BGL} is aggregated from the Spirit supercomputing system at Sandia National Labs. We use the first 5 million log lines, containing 764,500 anomalous instances (15.29\%).
+
+\textbf{HDFS}~\cite{Loghub} records job execution on a distributed computing cluster and is labeled at the block level. It is included to test whether the framework transfers from supercomputing to distributed-system logs. \emph{Results for HDFS are still being collected; the tables in this version reserve placeholder columns (marked ``TBD'') and will be filled after the experiments are run.}
+
+Although our approach processes textual sequences, for fair comparison with sequence-based deep learning methods we uniformly evaluate all methods at the sequence level. We follow common practice and partition log sequences using a non-overlapping sliding window of size 60 for all methods. We select the first 70\% of each dataset by timestamp for training and use the remaining 30\% for testing. For HDFS, the block-level ground truth will be aligned to the sequence level by mapping each sequence to the label of its dominant block, and this alignment will be documented with the released results.
+
+\subsection{Baselines}
+
+We compare \textsc{LogIC} against two complementary lines of work, chosen to cover both ends of the design spectrum. The first line learns compact, task-specific detectors from historical logs and represents the established paradigm in this field; the second reuses general-purpose LLMs without such training and represents the recent alternative. Comparing against both lets us assess whether a distilled LLM can match the accuracy of dedicated detectors while retaining the flexibility of prompted models.
+
+\textbf{DL-based methods.} These models learn log patterns from training data and form the dominant line of prior work.
+\begin{itemize}
+    \item \textbf{DeepLog}~\cite{DeepLog} uses an LSTM to model normal log sequences as a natural-language sequence and detects deviations from the predicted next event.
+    \item \textbf{LogAnomaly}~\cite{LogAnomaly} builds template semantic embeddings with \texttt{template2vec} to detect sequential and quantitative anomalies simultaneously.
+    \item \textbf{LogBERT}~\cite{LogBert} pretrains a BERT-style Transformer on masked log events and detects anomalies through masked-event prediction.
+    \item \textbf{LogOW}~\cite{LogOW} addresses open-world and cold-start settings with a semi-supervised model that combines anomaly scores and uncertainty estimates.
+\end{itemize}
+
+In contrast to these dedicated detectors, the second line avoids task-specific training altogether and instead exploits the general knowledge already encoded in pretrained LLMs.
+
+\textbf{LLM-based methods.} These approaches rely on prompting or retrieval at inference time rather than learned task parameters.
+\begin{itemize}
+    \item \textbf{LogPrompt}~\cite{LogPrompt} applies prompt engineering to online log analysis without task-specific training.
+    \item \textbf{LogRAG}~\cite{LogRAG} combines a one-class classifier with retrieval-augmented generation to re-evaluate suspicious logs.
+\end{itemize}
+
+\textsc{LogIC} sits between these two lines: like the first, it adapts a model to the target domain through training, but like the second, it starts from an LLM and produces free-form explanations in addition to a verdict.
+
+\subsection{Evaluation metrics}
+
+For detection we report Precision ($P$), Recall ($R$), and F1-score. Let $TP$, $FP$, and $FN$ denote true positives, false positives, and false negatives. Precision is the fraction of predicted anomalies that are correct:
+\begin{equation}
+    P = \frac{TP}{TP + FP}.
+\end{equation}
+Recall is the fraction of true anomalies that are found:
+\begin{equation}
+    R = \frac{TP}{TP + FN}.
+\end{equation}
+F1 is their harmonic mean, balancing the two:
+\begin{equation}
+    F1 = \frac{2 \cdot P \cdot R}{P + R}.
+\end{equation}
+For explanation quality we use a customized 5-point Likert scale with three dimensions---Usefulness, Readability, and Reasoning Ability---detailed in Section~\ref{sect:explanation}. For deployment we report parameter count, inference latency, GPU memory, and training time (Section~\ref{sect:efficiency}).
+
+\subsection{Reproducibility settings}
+
+All experiments are conducted on a workstation with an i9-12900K CPU and a single NVIDIA GeForce RTX 3090 GPU with 24\,GB VRAM. The software environment is Python 3.10, CUDA 12.4, and the Unsloth framework~\cite{unsloth} for efficient QLoRA fine-tuning and 4-bit quantization.
+
+We experiment with the open-source Qwen3 and Qwen3.5 series\footnote{\url{https://www.modelscope.cn/collections/Qwen/Qwen35}}, including Qwen3-0.6B, Qwen3-4B, Qwen3-8B, and Qwen3.5-2B. For QLoRA we explore $r \in \{16, 32\}$ and $\alpha \in \{32, 64\}$. All models are fine-tuned for 2 epochs with AdamW, initial learning rate 1e-4, batch size 24 with gradient accumulation, a linear warm-up ratio of 0.1, and cosine learning-rate decay.
+
+A note on model scale is warranted. Qwen3-0.6B was included in the evaluation but could not follow the structured instruction format: it either produced free-form text or omitted the verdict, so no valid detection output could be extracted. We therefore mark its metrics as not applicable (``--'') in all tables rather than as zero, since no valid prediction exists to evaluate. This is not an implementation artifact but a capability limitation of that scale, and it establishes a lower bound on the model size for which this framework is viable.
