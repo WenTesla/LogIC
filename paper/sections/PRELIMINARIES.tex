@@ -1,28 +1,28 @@
 % \subsection{Preliminaries}
 
-\subsubsection{Task formulation.}
-Given a log sequence $X$, our goal is to predict an anomaly label $y \in \{\text{Normal}, \text{Anomaly}\}$ and to generate a natural-language explanation $e$ (e.g., rationale and potential resolution and the thought chain of decision-making). 
-\begin{equation}
-    (y, e) = f_\theta(X),
-\end{equation}
-where $e$ encompasses the rationale, potential resolution, and the chain of thought underlying the decision-making process.
+% \subsubsection{Task formulation.}
+% Given a log sequence $X$, our goal is to predict an anomaly label $y \in \{\text{Normal}, \text{Anomaly}\}$ and to generate a natural-language explanation $e$ (e.g., rationale and potential resolution and the thought chain of decision-making). 
+% \begin{equation}
+%     (y, e) = f_\theta(X),
+% \end{equation}
+% where $e$ encompasses the rationale, potential resolution, and the chain of thought underlying the decision-making process.
 
-\subsubsection{LoRA and QLoRA}
-Low-Rank Adaptation (LoRA) fine-tunes a pre-trained model by injecting trainable low-rank matrices into selected linear layers while keeping the original weights frozen. 
-For a weight matrix $W \in \mathbb{R}^{d \times k}$, LoRA parameterizes updates as:
-\begin{equation}
-W' = W + \Delta W,\quad \Delta W = BA,
-\end{equation}
-where $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times k}$, and $r \ll \min(d,k)$.
-QLoRA further improves memory efficiency by quantizing frozen base weights to 4-bit (e.g., NF4) and training LoRA adapters in higher precision, enabling effective fine-tuning under limited hardware budgets.
+% \subsubsection{LoRA and QLoRA}
+% Low-Rank Adaptation (LoRA) fine-tunes a pre-trained model by injecting trainable low-rank matrices into selected linear layers while keeping the original weights frozen. 
+% For a weight matrix $W \in \mathbb{R}^{d \times k}$, LoRA parameterizes updates as:
+% \begin{equation}
+% W' = W + \Delta W,\quad \Delta W = BA,
+% \end{equation}
+% where $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times k}$, and $r \ll \min(d,k)$.
+% QLoRA further improves memory efficiency by quantizing frozen base weights to 4-bit (e.g., NF4) and training LoRA adapters in higher precision, enabling effective fine-tuning under limited hardware budgets.
 
-\subsubsection{Chain-of-Thought}
-Chain-of-Thought (CoT) prompting encourages LLMs to produce intermediate reasoning steps before the final answer, which improves performance on reasoning-intensive tasks and provides human-interpretable rationales~\cite{COT}. 
-In this work, CoT-style rationales serve as a form of explainability signal for training and distillation.
-\subsubsection{Knowledge distillation}
-Knowledge distillation transfers capabilities from a high-capacity \emph{teacher} model to a lightweight \emph{student} model. 
-Beyond label distillation, recent practice also distills \emph{rationales} (e.g., CoT explanations) to improve a student model's interpretability. 
-Accordingly, we distill both detection-relevant knowledge (for accurate anomaly prediction) and explanation knowledge (for faithful rationale generation) from the teacher to the student.
+% \subsubsection{Chain-of-Thought}
+% Chain-of-Thought (CoT) prompting encourages LLMs to produce intermediate reasoning steps before the final answer, which improves performance on reasoning-intensive tasks and provides human-interpretable rationales~\cite{COT}. 
+% In this work, CoT-style rationales serve as a form of explainability signal for training and distillation.
+% \subsubsection{Knowledge distillation}
+% Knowledge distillation transfers capabilities from a high-capacity \emph{teacher} model to a lightweight \emph{student} model. 
+% Beyond label distillation, recent practice also distills \emph{rationales} (e.g., CoT explanations) to improve a student model's interpretability. 
+% Accordingly, we distill both detection-relevant knowledge (for accurate anomaly prediction) and explanation knowledge (for faithful rationale generation) from the teacher to the student.
 % \subsection{Related Work}
 % \textbf{Deep learning methods} have widely treated log anomaly detection as sequence modeling tasks. Models like DeepLog~\cite{DeepLog} (LSTM-based), LogAnomaly~\cite{LogAnomaly} (semantics-aware), and LogBERT~\cite{LogBert} (Transformer-based) achieve high detection accuracy and low inference latency. 
 % However, these models merely output binary predictions without providing human-readable rationales, forcing operators to manually investigate the root causes of flagged anomalies.
