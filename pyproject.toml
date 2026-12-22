@@ -14,6 +14,10 @@ dependencies = [
 package = false
 # 默认不启用任何依赖组：本机 uv sync 只安装日志分组所需依赖
 default-groups = []
+# full 与 qwen35 对 transformers/unsloth 的要求互斥，分别解析，不能同时启用
+conflicts = [
+    [{ group = "full" }, { group = "qwen35" }],
+]
 
 [[tool.uv.index]]
 url = "https://pypi.tuna.tsinghua.edu.cn/simple"
@@ -42,6 +46,24 @@ full = [
     "vllm==0.18.0",
 ]
 
+# Qwen3.5 专用环境：Qwen3.5 的 model_type=qwen3_5 需要 transformers 5.x，
+# 而 vllm 0.18 要求 transformers<5，因此单独成组，不与 full 混用。
+# unsloth 2026.3.4 / unsloth_zoo 2026.3.x 官方支持 transformers<=5.2.0。
+qwen35 = [
+    "accelerate>=1.13,<2",
+    "bitsandbytes>=0.49,<1",
+    "datasets>=4.3,<5",
+    "json_repair>=0.55,<1",
+    "peft>=0.18,<0.19",
+    "scikit-learn>=1.7,<2",
+    "torch==2.10.0",
+    "transformers==5.2.0",
+    "trl==0.24.0",
+    "unsloth==2026.3.4",
+    "unsloth_zoo>=2026.3.2,<2026.4",
+]
+
 [tool.uv.dependency-groups]
 # 全量微调依赖按 Python 3.11/3.12 解析（与 requirements 冻结时的环境一致）
 full = { requires-python = ">=3.11,<3.13" }
+qwen35 = { requires-python = ">=3.11,<3.13" }

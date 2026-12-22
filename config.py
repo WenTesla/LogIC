@@ -77,19 +77,19 @@ _MODEL_SPECS = {
     ),
     "1.7B": dict(
         model_name="Qwen3-1.7B", base_model="../models/Qwen3-1.7B",
-        recommended_batch_size=32, recommended_lr=1e-4,
-        lora_r=24, lora_alpha=48,
+        recommended_batch_size=8, recommended_lr=1e-4,
+        lora_r=16, lora_alpha=32,
         output_dir="./checkpoints/qwen3_lora_1.7b",
     ),
     "2B": dict(
         model_name="Qwen3.5-2B", base_model="../models/Qwen3.5-2B",
-        recommended_batch_size=24, recommended_lr=7e-4,
-        lora_r=24, lora_alpha=48,
+        recommended_batch_size=12, recommended_lr=7e-4,
+        lora_r=8, lora_alpha=16,
         output_dir="./checkpoints/qwen3.5_lora_2b",
     ),
     "4B": dict(
         model_name="Qwen3-4B", base_model="../models/Qwen3-4B",
-        recommended_batch_size=16, lora_r=32, lora_alpha=64,
+        recommended_batch_size=8, lora_r=16, lora_alpha=24,
         output_dir="./checkpoints/qwen3_lora_4b",
     ),
     "4B Instruction": dict(
@@ -101,6 +101,8 @@ _MODEL_SPECS = {
     "8B": dict(
         model_name="Qwen3-8B", base_model="../models/Qwen3-8B",
         output_dir="./checkpoints/qwen3_lora_8b",
+        recommended_batch_size=8, lora_r=16, lora_alpha=32,
+        # output_dir="./checkpoints/qwen3_lora_8b_instruction",
     ),
     "9B": dict(
         model_name="Qwen3.5-9B", base_model="../models/Qwen3.5-9B",

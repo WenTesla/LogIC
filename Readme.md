@@ -42,14 +42,17 @@ LogIC 是一个面向日志异常检测的项目，重点解决两个问题：
 
 ## 1. 环境配置（uv 分类环境）
 
-一份 `pyproject.toml` + `uv.lock` 管理两档环境，换服务器时按需要选择即可：
+一份 `pyproject.toml` + `uv.lock` 管理三档环境，换服务器时按需要选择即可：
 
 | 档次 | 命令 | 安装内容 | 适用机器 |
 |---|---|---|---|
 | 默认（`uv sync`） | `uv sync` | 仅 `numpy` / `pandas` / `tqdm` | 本机，只做分组 |
-| 全量（`full` 组） | `uv sync --group full` | 上述依赖 + torch / unsloth / peft / vLLM / transformers / datasets 等 | 有 GPU 的服务器，做微调与评估 |
+| 全量（`full` 组） | `uv sync --group full` | 上述依赖 + torch / unsloth 2026.3.3 / peft / vLLM / transformers 4.57.6 / datasets 等 | 有 GPU 的服务器，微调 Qwen3 纯文本模型与评估 |
+| Qwen3.5（`qwen35` 组） | `uv sync --group qwen35` | torch / unsloth 2026.3.4 / unsloth_zoo 2026.3.x / peft 0.18.1 / transformers 5.2.0 / trl 0.24.0 等，**不含 vLLM** | 有 GPU 的服务器，微调 Qwen3.5 系列 |
 
-已配置清华 PyPI 镜像：用户级 `%APPDATA%\uv\uv.toml`，项目级 `pyproject.toml` 也固定了同一源；换服务器时只要仓库里有 `pyproject.toml` + `uv.lock`，`uv sync` 就会按同一份镜像和锁定版本安装。`full` 组按 Python 3.11/3.12 解析。
+`full` 与 `qwen35` 对 transformers / unsloth 的要求互斥，已在 `pyproject.toml` 中声明为冲突分组，不能同时启用；切换分组时 `uv run` / `uv sync` 会自动替换 `.venv` 中的包。
+
+已配置清华 PyPI 镜像：用户级 `%APPDATA%\uv\uv.toml`，项目级 `pyproject.toml` 也固定了同一源；换服务器时只要仓库里有 `pyproject.toml` + `uv.lock`，`uv sync` 就会按同一份镜像和锁定版本安装。两个微调组都按 Python 3.11/3.12 解析。
 
 ### 1.1 本机：仅解析后的分组（默认）
 
@@ -69,6 +72,17 @@ uv run --group full python -m core.evaluation.unsloth --model_size 2B --sample_r
 ```
 
 回到仅分组环境：`uv sync` 会自动移除全量组多装的包。
+
+### 1.3 GPU 服务器：Qwen3.5 微调环境
+
+Qwen3.5 的 `model_type=qwen3_5` 需要 transformers 5.x，而 `full` 组中的 vLLM 0.18 要求 `transformers<5`，因此单独提供 `qwen35` 组：
+
+```bash
+uv sync --group qwen35
+uv run --group qwen35 python -m core.models.train --model_size 2B --sample_method template --no_4bit
+```
+
+Unsloth 官方不建议对 Qwen3.5 做 4-bit QLoRA（量化误差偏大），推荐 bf16 LoRA，因此上面加了 `--no_4bit`。RTX 3090 上 2B 的 bf16 LoRA 约需 5 GB 显存。若需 vLLM 评估，请切回 `full` 组或另装支持 Qwen3.5 的 vLLM 版本。
 
 `requirement.txt` 是旧的完整 pip 冻结清单，仅作参考：其中存在互相矛盾的版本约束（例如 langchain-huggingface 要求 `huggingface-hub<1`，而 transformers 5.3 要求 `>=1.3`；unsloth 与 vllm 对 transformers 的要求也不一致），因此全量组只列项目实际导入的核心包，由 uv 统一解析出兼容版本并锁定在 `uv.lock`。
 
@@ -304,7 +318,7 @@ uvx --from modelscope modelscope download Qwen/Qwen3-14B --local_dir ../models/Q
 | `9B` | Qwen3.5-9B | 19 GB | 多模态 |
 | `14B` | Qwen3-14B | 28 GB | 纯文本 |
 
-`models/` 已加入 `.gitignore`。以上规格在 RTX 3090（24 GB）上均可在 QLoRA 4-bit 下微调，8B/9B/14B 需适当调小 batch size。
+`models/` 已加入 `.gitignore`。Qwen3 纯文本规格（`0.6B` / `1.7B` / `4B` / `4B Instruction` / `8B` / `14B`）使用 `full` 组；Qwen3.5 规格（`0.8B` / `2B` / `9B`，多模态）必须使用 `qwen35` 组（transformers 5.2），否则会报 `model_type qwen3_5 not recognized`。RTX 3090 上 8B/9B/14B 需调小 batch size；Qwen3.5 建议加 `--no_4bit` 走 bf16 LoRA。
 
 ### 9.2 数据与划分方式
 
@@ -315,11 +329,16 @@ uvx --from modelscope modelscope download Qwen/Qwen3-14B --local_dir ../models/Q
 ### 9.3 微调（AD，不蒸馏）
 
 ```bash
-uv sync --group full
+# Qwen3 纯文本模型
 uv run --group full python -m core.models.train --model_size 0.6B --sample_method template
+
+# Qwen3.5 模型（qwen35 组；官方不建议 4-bit QLoRA，推荐 --no_4bit）
+uv run --group qwen35 python -m core.models.train --model_size 2B --sample_method template --no_4bit
 ```
 
-把 `--model_size` 换成 `0.8B` / `1.7B` / `2B` / `4B` / `"4B Instruction"` / `8B` / `9B` / `14B` 即可微调其他规格（含空格的规格名要加引号）。
+首次运行前先 `uv sync --group full` 或 `uv sync --group qwen35`（两组互斥，切换时会自动替换 `.venv`）。
+
+把 `--model_size` 换成 `0.8B` / `1.7B` / `2B` / `4B` / `"4B Instruction"` / `8B` / `9B` / `14B` 即可微调其他规格（含空格的规格名要加引号）；其中 `0.8B` / `2B` / `9B` 属于 Qwen3.5，必须用 `qwen35` 组。
 
 不要加 `--use_distill_data` / `--distill_data_path`，否则会走蒸馏数据训练。权重输出：`./checkpoints/HDFS/ad/{model_name}_final`。
 
@@ -329,6 +348,8 @@ uv run --group full python -m core.models.train --model_size 0.6B --sample_metho
 uv run --group full python -m core.evaluation.unsloth \
   --model_size 0.6B --sample_method template --max_test_samples -1 --output_dir results
 ```
+
+评估 Qwen3.5 模型时把 `--group full` 换成 `--group qwen35`，并加 `--no_4bit`（与训练时保持一致）。
 
 - 评估先加载纯基座模型（zero-shot），再加载「基座 + LoRA 适配器」，同一批测试样本跑两次。
 - 推理去重：401,578 条测试行只推理 59 次，再按原始下标映射回每一行计算全量指标；报告里同时给出唯一模板层面的参考指标。
@@ -365,12 +386,13 @@ user 模板只有 `{log_template_sequence}` 一行；assistant 目标为 `{"stat
 所有规格的 batch、学习率、LoRA rank 等都在 `config.py` 的 `QWEN3_MODELS` 中修改：
 
 - 0.6B / 0.8B: batch 64, lr 2e-4, r=16, α=32, dropout 0.05
-- 1.7B: batch 32, lr 1e-4, r=24, α=48
-- 2B: batch 24, lr 7e-4, r=24, α=48
-- 4B / 4B Instruction: batch 16, lr 5e-4, r=32, α=64
+- 1.7B: batch 8, lr 1e-4, r=16, α=32
+- 2B: batch 12, lr 7e-4, r=8, α=16
+- 4B: batch 8, lr 5e-4, r=16, α=24
+- 4B Instruction: batch 16, lr 5e-4, r=32, α=64
 - 8B / 9B / 14B: batch 8, lr 5e-4, r=16, α=32
 
-在 RTX 3090（24 GB）上，8B/9B/14B 建议先把 `recommended_batch_size` 调到 2~4，显存仍有余量再逐步加大；14B 最保守。按模板划分后训练样本约 153 条（2 epochs 约 5 步），效果不明显时可调大 `epochs`。
+`1.7B` / `2B` / `4B` 的 batch 与 LoRA rank 已按 RTX 3090 调小。8B/9B/14B 若显存不足，继续把 `recommended_batch_size` 调到 2~4；14B 最保守。按模板划分后训练样本约 153 条（2 epochs 约 5 步），效果不明显时可调大 `epochs`。
 
 ## 10. 致谢
 

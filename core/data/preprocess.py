@@ -129,18 +129,24 @@ def group_logs(
         df = structured_log.copy()
         df["blkIds"] = df["Content"].str.findall(pattern)
         df_exploded = df.explode("blkIds").dropna(subset=["blkIds"])
-        # 去除重复
-        df_exploded = df_exploded.drop_duplicates(subset=["EventId", "blkIds"])
+        # 保留 block 内事件顺序与重复次数：不再按 (EventId, blkIds) 去重
+        max_events = int(os.getenv("HDFS_MAX_EVENTS", "64"))
         # 构建字典
         data_dict = defaultdict(list)
         for _, r in df_exploded.iterrows():
             data_dict[r["blkIds"]].append((r["Content"], r["EventTemplate"]))
         print(f"共识别出 {len(data_dict)} 个唯一的 BlockId")
+        truncated = 0
         for blk_id, events in tqdm(data_dict.items(), desc="构建分组DataFrame中"):
-            contents = list(set([BGL_regex(event[0]) for event in events]))  # 去重
-            templates = list(set([event[1] for event in events]))  # 去重后的模板列表
+            if len(events) > max_events:
+                truncated += 1
+            events = events[:max_events]
+            contents = [BGL_regex(event[0]) for event in events]
+            templates = [event[1] for event in events]  # 有序、保留重复
             labels = blk_label_dict.get(blk_id, None)
             grouped_data.append((contents, templates, labels))
+        if truncated:
+            print(f"有 {truncated} 个 Block 事件数超过 {max_events}，已截断")
     else:
         raise ValueError(f"未知分组方式: {group_type}，可选 fixed/time/session")
 
