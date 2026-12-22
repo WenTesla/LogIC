@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*-
+# 允许直接以 `python core/.../xxx.py` 运行
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 """
 模型基础类，统一接口
 """
@@ -12,7 +17,7 @@ from sklearn.model_selection import train_test_split
 import re
 import json
 import random
-from Config import DATASET
+from config import DATASET
 
 class BaseQwenModel(ABC):
     
@@ -60,7 +65,7 @@ class BaseQwenModel(ABC):
         """加载训练和测试数据
 
         Args:
-            csv_path: CSV文件路径（默认 outputs/{DATASET}/grouped_logs.csv，由 Preprocess.py 生成）
+            csv_path: CSV文件路径（默认 outputs/{DATASET}/grouped_logs.csv，由 core/data/preprocess.py 生成）
             sample_ratio: 数据集比例（默认认为1，即使用全部数据）
             sample_method: 数据抽样方法（默认认为time，可选random）
         """

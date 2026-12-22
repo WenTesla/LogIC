@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*-
+# 允许直接以 `python core/.../xxx.py` 运行
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 """
 Qwen3-LoRA 评估脚本（Unsloth 专用版）
 支持 0.6B、0.8B、1.7B、2B、4B 五种规模的模型
@@ -20,10 +25,10 @@ from json_repair import repair_json
 import json
 from unsloth import FastLanguageModel
 
-from base_model import BaseQwenModel
-from Config import *
+from core.models.base import BaseQwenModel
+from config import *
 # 提示词
-from Prompts import USER_INSTRUCTION_TEMPLATE, System_Instruction
+from core.prompts import USER_INSTRUCTION_TEMPLATE, System_Instruction
 
 
 # 导入

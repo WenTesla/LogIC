@@ -1,3 +1,8 @@
+# 允许直接以 `python core/.../xxx.py` 运行
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 """日志解析后的分组脚本（与 LogCo/Preprocess.py 对齐）。
 
 输入: inputs/{DATASET}/structured.csv
@@ -5,7 +10,7 @@
 
 本脚本只需要 pandas / numpy / tqdm，不依赖 GPU，也不涉及微调。
 环境变量：
-  DATASET       数据集（BGL/HDFS/Spirit/Thunderbird，默认取 Config.py）
+  DATASET       数据集（BGL/HDFS/Spirit/Thunderbird/Hadoop，默认取 config.py）
   INPUT_DIR     结构化日志目录，默认 ./inputs/{DATASET}
   OUTPUT_DIR    分组输出目录，默认 ./outputs/{DATASET}
   WINDOW_SIZE   窗口大小，默认 60
@@ -163,6 +168,10 @@ def group_logs(
 if __name__ == "__main__":
     # 解析命令行参数（环境变量驱动，与 LogCo 一致）
     args = parse_args()
+    if args.DATASET == "Hadoop":
+        from utils.hadoop import prepare
+        prepare(args.input_dir, args.output_dir)
+        raise SystemExit(0)
     structured_file = os.path.join(args.input_dir, "structured.csv")
     if not os.path.isfile(structured_file):
         candidates = sorted(glob.glob(os.path.join(args.input_dir, "*.log_structured.csv")))

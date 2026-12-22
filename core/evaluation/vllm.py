@@ -1,3 +1,8 @@
+# 允许直接以 `python core/.../xxx.py` 运行
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
 import os
@@ -11,7 +16,7 @@ from vllm import LLM, SamplingParams
 from vllm.lora.request import LoRARequest
 from vllm.sampling_params import StructuredOutputsParams
 from pydantic import BaseModel
-from Config import (
+from config import (
     DATASET,
     OLLAMA_MODEL_NAME, # 基础模型的 HF 路径或名字
     TEMPERATURE,
@@ -19,8 +24,8 @@ from Config import (
     SYSTEM_INSTRUCTION_V2,
     USER_INSTRUCTION_TEMPLATE_V2,
 )
-from Prompts import Zero_Shot_System_Instruction, USER_INSTRUCTION_TEMPLATE, Spirit_System_Instruction
-from base_model import BaseQwenModel
+from core.prompts import Zero_Shot_System_Instruction, USER_INSTRUCTION_TEMPLATE, Spirit_System_Instruction
+from core.models.base import BaseQwenModel
 
 
 # class LogResult(BaseModel):

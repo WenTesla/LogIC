@@ -11,21 +11,33 @@ LogIC 是一个面向日志异常检测的项目，重点解决两个问题：
 
 项目当前采用 Unsloth + QLoRA 进行轻量微调，并支持使用 Ollama 或 API 生成蒸馏数据。
 
-数据目录约定与 LogCo 保持一致：`inputs/{DATASET}/structured.csv`（解析后的原始日志）→ `Preprocess.py` → `outputs/{DATASET}/grouped_logs.csv`（组级样本，训练/评估读取）。`inputs/`、`outputs/` 均为本地数据目录，已在 `.gitignore` 中忽略。普通机器无需微调，只需运行 `Preprocess.py` 完成解析后的分组即可。
+数据目录约定与 LogCo 保持一致：`inputs/{DATASET}/structured.csv`（解析后的原始日志）→ `core/data/preprocess.py` → `outputs/{DATASET}/grouped_logs.csv`（组级样本，训练/评估读取）。`inputs/`、`outputs/` 均为本地数据目录，已在 `.gitignore` 中忽略。普通机器无需微调，只需运行 `core/data/preprocess.py` 完成解析后的分组即可。
 
 ## 项目结构（当前版本）
 
-- Train.py: Unsloth 训练脚本（支持 AD 训练与 Distill 训练）
-- Eval.py: Unsloth 评估脚本（基座与 LoRA 对比）
-- Eval_vllm.py: vLLM 评估脚本
-- Eval_ollama.py: Ollama 评估脚本
-- Eval_content_ollama.py: 解释质量自动评分脚本
-- Generate_CoT_Ollama.py: 使用 Ollama 构建 CoT 数据
-- Generate_CoT_API.py: 使用 DeepSeek API 构建 CoT 数据
-- Config.py: 全局配置（数据集、模型路径、API 等）
-- Prompts.py: 提示词模板
-- Preprocess.py: 分组脚本（无需 GPU/微调，从 inputs 生成 outputs/grouped_logs.csv）
+所有脚本均支持以 `python -m core.<子包>.<模块>` 或 `python core/<子包>/<模块>.py` 两种方式直接运行。
+
+- config.py: 全局配置单文件（数据集、模型路径、API 等）
+- core/prompts.py: 提示词模板
+- core/models/: 模型基类与 Unsloth LoRA 实现
+  - base.py: `BaseQwenModel` 抽象基类与数据加载
+  - train.py: Unsloth 训练脚本（AD / Distill）
+  - qwen3_lora.py: 通用 LoRA 模型实现（含早停）
+- core/data/: 日志分组与数据集准备
+  - preprocess.py: 分组脚本（无需 GPU/微调，从 inputs 生成 outputs/grouped_logs.csv）
+  - hadoop.py: Loghub Hadoop.zip 数据准备
+- core/generation/: 教师模型 CoT 数据生成
+  - cot_api.py: DeepSeek API
+  - cot_ollama.py: Ollama
+- core/evaluation/: 各后端异常检测评估
+  - unsloth.py: Unsloth 基座与 LoRA 对比
+  - vllm.py: vLLM 评估
+  - ollama.py: Ollama 评估
+  - content_ollama.py: 解释质量自动评分
+  - hdfs_api.py: DeepSeek API 批量评估（HDFS）
+  - hdfs_silicon.py: SiliconFlow API 批量评估（HDFS）
 - utils/base.py: 分组脚本的公共配置与日志正则化工具（与 LogCo 对齐）
+- paper/build-wsl.py: 通过 WSL 编译 LaTeX 论文
 - pyproject.toml / uv.lock: uv 分类环境（默认仅分组；`full` 组为 LLM 微调/评估）与版本锁定
 
 ## 1. 环境配置（uv 分类环境）
@@ -43,7 +55,7 @@ LogIC 是一个面向日志异常检测的项目，重点解决两个问题：
 
 ```bash
 uv sync                       # 首次运行按 uv.lock 创建 .venv（不含微调依赖）
-uv run python Preprocess.py   # 解析后的日志分组
+uv run python -m core.data.preprocess   # 解析后的日志分组
 ```
 
 如需新增分组相关依赖，用 `uv add <包名>` 更新 `pyproject.toml` 与 `uv.lock`。
@@ -52,8 +64,8 @@ uv run python Preprocess.py   # 解析后的日志分组
 
 ```bash
 uv sync --group full                       # 按 uv.lock 安装全部依赖
-uv run --group full python Train.py --model_size 2B
-uv run --group full python Eval.py --model_size 2B --sample_ratio 1
+uv run --group full python -m core.models.train --model_size 2B
+uv run --group full python -m core.evaluation.unsloth --model_size 2B --sample_ratio 1
 ```
 
 回到仅分组环境：`uv sync` 会自动移除全量组多装的包。
@@ -62,7 +74,7 @@ uv run --group full python Eval.py --model_size 2B --sample_ratio 1
 
 ## 2. 配置说明
 
-在 Config.py 中至少确认以下字段：
+在 config.py 中至少确认以下字段：
 
 - DATASET: 当前数据集（如 Spirit/BGL）
 - QWEN3_MODELS: 基座模型路径与训练超参数
@@ -89,7 +101,7 @@ inputs/{DATASET}/structured.csv        # 如 inputs/Spirit/structured.csv
 运行分组脚本（只依赖 pandas / numpy / tqdm，不需要 GPU）：
 
 ```bash
-uv run python Preprocess.py
+uv run python -m core.data.preprocess
 ```
 
 默认读取 `inputs/{DATASET}/structured.csv`，输出到：
@@ -98,10 +110,10 @@ uv run python Preprocess.py
 outputs/{DATASET}/grouped_logs.csv
 ```
 
-`{DATASET}` 默认取 `Config.py` 的 `DATASET`；可用环境变量覆盖：
+`{DATASET}` 默认取 `config.py` 的 `DATASET`；可用环境变量覆盖：
 
 ```bash
-DATASET=BGL WINDOW_SIZE=60 STEP_SIZE=60 uv run python Preprocess.py
+DATASET=BGL WINDOW_SIZE=60 STEP_SIZE=60 uv run python -m core.data.preprocess
 ```
 
 - BGL / Spirit / Thunderbird：默认按固定窗口分组（组内任一异常 → 组异常，OR 标签）。
@@ -110,7 +122,7 @@ DATASET=BGL WINDOW_SIZE=60 STEP_SIZE=60 uv run python Preprocess.py
 
 ### 3.2 训练/评估读取的数据
 
-`Train.py`、`Eval.py`、`Eval_ollama.py`、`Eval_vllm.py`、`Generate_CoT_*.py` 统一读取：
+`core/models/train.py`、`core/evaluation/*.py`、`core/generation/*.py` 统一读取：
 
 ```text
 outputs/{DATASET}/grouped_logs.csv
@@ -141,13 +153,13 @@ data/{DATASET}/cot_dataset.jsonl
 ### 4.1 异常检测任务训练（AD）
 
 ```bash
-python Train.py --model_size 2B --sample_method random
+python -m core.models.train --model_size 2B --sample_method random
 ```
 
 ### 4.2 蒸馏任务训练（Distill）
 
 ```bash
-python Train.py --model_size 2B --use_distill_data
+python -m core.models.train --model_size 2B --use_distill_data
 ```
 
 可选参数：
@@ -169,7 +181,7 @@ python Train.py --model_size 2B --use_distill_data
 ### 5.1 Unsloth 评估
 
 ```bash
-python Eval.py --model_size 2B --sample_ratio 1 --max_test_samples 500 --output_dir results
+python -m core.evaluation.unsloth --model_size 2B --sample_ratio 1 --max_test_samples 500 --output_dir results
 ```
 
 可选：
@@ -182,13 +194,13 @@ python Eval.py --model_size 2B --sample_ratio 1 --max_test_samples 500 --output_
 仅基座：
 
 ```bash
-python Eval_vllm.py --model_path modelscope.cn/Qwen/Qwen3-32B-GGUF:latest --sample_ratio 1
+python -m core.evaluation.vllm --model_path modelscope.cn/Qwen/Qwen3-32B-GGUF:latest --sample_ratio 1
 ```
 
 基座 + LoRA：
 
 ```bash
-python Eval_vllm.py \
+python -m core.evaluation.vllm \
   --model_path modelscope.cn/Qwen/Qwen3-32B-GGUF:latest \
   --lora_path ./checkpoints/Spirit/distill/Qwen3.5-2B-LoRA-Unsloth_final \
   --sample_ratio 1
@@ -197,7 +209,7 @@ python Eval_vllm.py \
 ### 5.3 Ollama 评估
 
 ```bash
-python Eval_ollama.py --model_name modelscope.cn/Qwen/Qwen3-32B-GGUF:latest --sample_ratio 1
+python -m core.evaluation.ollama --model_name modelscope.cn/Qwen/Qwen3-32B-GGUF:latest --sample_ratio 1
 ```
 
 ## 6. CoT 数据构建
@@ -205,23 +217,23 @@ python Eval_ollama.py --model_name modelscope.cn/Qwen/Qwen3-32B-GGUF:latest --sa
 ### 6.1 使用 Ollama 构建
 
 ```bash
-python Generate_CoT_Ollama.py
+python -m core.generation.cot_ollama
 ```
 
-输出路径默认由 Config.py 中 OLLAMA_OUTPUT_FILE 控制。
+输出路径默认由 config.py 中 OLLAMA_OUTPUT_FILE 控制。
 
 ### 6.2 使用 DeepSeek API 构建
 
 ```bash
-python Generate_CoT_API.py
+python -m core.generation.cot_api
 ```
 
-输出路径默认由 Config.py 中 API_OUTPUT_FILE 控制。
+输出路径默认由 config.py 中 API_OUTPUT_FILE 控制。
 
 ## 7. 解释质量自动评分
 
 ```bash
-python Eval_content_ollama.py --model_name modelscope.cn/Qwen/Qwen3-32B-GGUF:latest --sample_ratio 0.5
+python -m core.evaluation.content_ollama --model_name modelscope.cn/Qwen/Qwen3-32B-GGUF:latest --sample_ratio 0.5
 ```
 
 默认读取：
@@ -240,7 +252,7 @@ data/{DATASET}/cot_dataset.jsonl
 
 ### 8.1 训练/评估时找不到数据文件
 
-请先运行 `uv run python Preprocess.py` 生成 `outputs/{DATASET}/grouped_logs.csv`，并确认数据集名与 `Config.py` 的 `DATASET` 一致，且 CSV 包含 Templates/Label 列。
+请先运行 `uv run python -m core.data.preprocess` 生成 `outputs/{DATASET}/grouped_logs.csv`，并确认数据集名与 `config.py` 的 `DATASET` 一致，且 CSV 包含 Templates/Label 列。
 
 ### 8.2 蒸馏数据 JSONL 格式异常
 
@@ -256,7 +268,7 @@ ollama list
 
 ### 8.4 路径中的模型名与预期不一致
 
-请检查 Train.py 中初始化命名逻辑，确保 model_name 使用配置中的 model_name，而不是硬编码字符串。
+请检查 core/models/train.py 中初始化命名逻辑，确保 model_name 使用配置中的 model_name，而不是硬编码字符串。
 
 ## 9. 致谢
 

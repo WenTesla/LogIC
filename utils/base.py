@@ -5,7 +5,7 @@ import re
 from types import SimpleNamespace
 
 try:
-    from Config import DATASET as DEFAULT_DATASET
+    from config import DATASET as DEFAULT_DATASET
 except ImportError:  # 独立运行预处理脚本时也可用
     DEFAULT_DATASET = "BGL"
 
@@ -18,7 +18,7 @@ logger = logging.getLogger("LogIC")
 
 def parse_args():
     dataset = os.getenv("DATASET", DEFAULT_DATASET)
-    valid_datasets = {"BGL", "HDFS", "Spirit", "Thunderbird"}
+    valid_datasets = {"BGL", "HDFS", "Spirit", "Thunderbird", "Hadoop"}
     if dataset not in valid_datasets:
         raise ValueError(
             f"DATASET={dataset} 非法，可选: {sorted(valid_datasets)}"
@@ -28,7 +28,7 @@ def parse_args():
     output_dir = os.getenv("OUTPUT_DIR", f"./outputs/{dataset}")
     window_size = int(os.getenv("WINDOW_SIZE", "60"))
     step_size = int(os.getenv("STEP_SIZE", "60"))
-    # fixed / time / session；不设置时由 Preprocess.py 按数据集自动选择
+    # fixed / time / session；不设置时由 core/data/preprocess.py 按数据集自动选择
     group_type = os.getenv("GROUP_TYPE", "")
 
     return SimpleNamespace(

@@ -1,3 +1,8 @@
+# 允许直接以 `python core/.../xxx.py` 运行
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 
 
@@ -7,17 +12,20 @@ from tqdm import tqdm
 import json
 from typing import List, Tuple, Dict, Any
 import os   
+import re
 # from vllm import LLM, SamplingParams
 
 
-from Config import (
+from config import (
     DATASET,
     OLLAMA_MODEL_NAME,
     TEMPERATURE,
     TOP_P,
+    SYSTEM_INSTRUCTION_V2,
+    USER_INSTRUCTION_TEMPLATE_V2,
 )
-from Prompts import EVAL_SYSTEM_INSTRUCTION, EVAL_USER_INSTRUCTION
-from base_model import BaseQwenModel
+from core.prompts import Zero_Shot_System_Instruction, USER_INSTRUCTION_TEMPLATE,Spirit_System_Instruction,BGL_System_Instruction
+from core.models.base import BaseQwenModel
 from json_repair import repair_json
 
 
@@ -45,61 +53,24 @@ class Qwen3_Eval(BaseQwenModel):
             print(f"模型连接失败，请确认 Ollama 服务已启动且模型已拉取：{e}")
             return
     
-    # 生成批量评分结果
-    def predict(self, items: List[Tuple[str, str]], enable_think: bool, desc_text: str = None) -> List[Dict[str, Any]]:
-        """批量评分"""
-        predictions: List[Dict[str, Any]] = []
+    # 生成批量预测结果
+    def predict(self, texts: List[str], enable_think: bool, desc_text: str = None) -> List[int]:
+        """批量预测"""
+        predictions = []
         tqdm_desc = desc_text if desc_text is not None else f"{self.model_name_hf} 预测中"
         
-        for content, cot in tqdm(items, desc=tqdm_desc):
-            pred = self.predict_single(content=content, cot=cot, think=enable_think)
-            predictions.append(pred)
+        for text in tqdm(texts, desc=tqdm_desc):
+            pred_label, _ = self.predict_single(text, think=enable_think)
+            predictions.append(pred_label)
 
         return predictions
-
-    @staticmethod
-    def _format_eval_user_prompt(content: str, cot: str) -> str:
-        """将模板中的双大括号占位符转换为 format 可用占位符。"""
-        template = EVAL_USER_INSTRUCTION.replace("{{content}}", "{content}").replace("{{cot}}", "{cot}")
-        return template.format(content=content, cot=cot)
-
-    @staticmethod
-    def _normalize_score(value: Any) -> int:
-        """将分数规范到 1-5；非法值回退为 1。"""
-        try:
-            score = int(float(value))
-        except (TypeError, ValueError):
-            return 1
-        return max(1, min(5, score))
-
-    @classmethod
-    def _normalize_eval_result(cls, parsed: Dict[str, Any]) -> Dict[str, Any]:
-        """规范化评估输出字段，保证下游统计稳定。"""
-        if not isinstance(parsed, dict):
-            return {}
-
-        reasoning_value = parsed.get("reasoning_ability")
-        if reasoning_value is None:
-            reasoning_value = parsed.get("reasoning ability")
-        if reasoning_value is None:
-            reasoning_value = parsed.get("reasoningAbility")
-
-        brief = parsed.get("brief_justification")
-        if brief is None:
-            brief = parsed.get("justification", "")
-
-        return {
-            "usefulness": cls._normalize_score(parsed.get("usefulness")),
-            "readability": cls._normalize_score(parsed.get("readability")),
-            "reasoning_ability": cls._normalize_score(reasoning_value),
-            "brief_justification": str(brief).strip(),
-        }
     
-    # 预测单条解释文本评分
-    def predict_single(self, content: str, cot: str, think: bool) -> Dict[str, Any]:
+    # 预测单条日志序列
+    def predict_single(self, text: str, think: bool) -> Tuple[int, float]:
         messages = [
-            {"role": "system", "content": EVAL_SYSTEM_INSTRUCTION},
-            {"role": "user", "content": self._format_eval_user_prompt(content=content, cot=cot)},
+            # {"role": "system", "content": Zero_Shot_System_Instruction},
+            {"role": "system", "content": BGL_System_Instruction},
+            {"role": "user", "content": USER_INSTRUCTION_TEMPLATE.format(log_template_sequence=text)},
         ]
 
         try:
@@ -109,7 +80,7 @@ class Qwen3_Eval(BaseQwenModel):
                 options={
                     "temperature": TEMPERATURE,
                     "top_p": TOP_P,
-                    "num_predict": 1024 if think else 256,
+                    "num_predict": 1024 if think else 32,
                 },
                 stream=False,
                 think=think,
@@ -119,15 +90,27 @@ class Qwen3_Eval(BaseQwenModel):
             content = (response.message.content or "").strip()
             
             parsed = self.parse_json_response(content)
-            normalized = self._normalize_eval_result(parsed)
-            return normalized
+
+            if isinstance(parsed, dict) and "status" in parsed:
+                try:
+                    label = int(parsed["status"])
+                except (TypeError, ValueError):
+                    label = -1
+            else:
+                label = -1
+
+            if label not in (0, 1):
+                match = re.search(r"\b([01])\b", content)
+                label = int(match.group(1)) if match else 0
+
+            return label, 1.0
         
         except ResponseError as e:
             print(f"Ollama 响应错误：{str(e)}")
-            return {}
+            return 0, 0.0
         except Exception as e:
             print(f"未知错误：{str(e)}")
-            return {}
+            return 0, 0.0
     
     # 解析模型输出的JSON结果
     @staticmethod    
@@ -152,7 +135,7 @@ def main():
     parser.add_argument("--model_name", type=str, default=OLLAMA_MODEL_NAME, help="Ollama 模型名称")
     parser.add_argument("--dataset", type=str, default=DATASET, help="评估数据集名称")
     parser.add_argument("--enthink", action="store_true", help="是否使用思考模型")
-    parser.add_argument("--jsonl_path", type=str, default=os.path.join("data", DATASET, "cot_dataset.jsonl"), help="评估数据 JSONL 路径")
+    parser.add_argument("--csv_path", type=str, default=None, help="评估数据 CSV 路径，默认 outputs/{DATASET}/grouped_logs.csv")
     parser.add_argument("--sample_ratio", type=float, default=1, help="数据抽样比例")
     parser.add_argument("--sample_method", type=str, default="time", choices=["time", "random"], help="数据划分方式")
     parser.add_argument("--output_dir", type=str, default="results", help="评估报告输出目录")
@@ -161,40 +144,23 @@ def main():
     evaluator = Qwen3_Eval(model_name=args.model_name)
     evaluator.ping()
 
-    test_data = BaseQwenModel.load_content(
-        jsonl_path=args.jsonl_path,
-        sample_ratio=args.sample_ratio
+    csv_path = args.csv_path or os.path.join("outputs", args.dataset, "grouped_logs.csv")
+    _, test_data = BaseQwenModel.load_data(
+        csv_path=csv_path,
+        sample_ratio=args.sample_ratio,
+        sample_method=args.sample_method,
     )
 
-
-    pred_results = evaluator.predict(test_data, enable_think=args.enthink, desc_text="使用基准LLM进行评分")
-
-    valid_results = [r for r in pred_results if isinstance(r, dict) and all(k in r for k in ("usefulness", "readability", "reasoning_ability"))]
-    failed_count = len(pred_results) - len(valid_results)
-
-    if valid_results:
-        avg_usefulness = sum(r["usefulness"] for r in valid_results) / len(valid_results)
-        avg_readability = sum(r["readability"] for r in valid_results) / len(valid_results)
-        avg_reasoning_ability = sum(r["reasoning_ability"] for r in valid_results) / len(valid_results)
-    else:
-        avg_usefulness = 0.0
-        avg_readability = 0.0
-        avg_reasoning_ability = 0.0
-
-    metrics = {
-        "avg_usefulness": round(avg_usefulness, 4),
-        "avg_readability": round(avg_readability, 4),
-        "avg_reasoning_ability": round(avg_reasoning_ability, 4),
-        "valid_samples": len(valid_results),
-        "failed_samples": failed_count,
-    }
+    texts = [text for text, _ in test_data]
+    ground_truth = [int(label) for _, label in test_data]
+    pred_labels = evaluator.predict(texts, enable_think=args.enthink, desc_text="使用基准LLM进行测试")
+    metrics = evaluator.evaluate(ground_truth, pred_labels)
 
     os.makedirs(args.output_dir, exist_ok=True)
     safe_model_name = args.model_name.replace("/", "_").replace(":", "-")
     output_path = os.path.join(args.output_dir, f"{safe_model_name}_evaluation_report.txt")
 
     with open(output_path, "a", encoding="utf-8") as f:
-        f.write(f"Path:{args.jsonl_path}\n")
         f.write(f"Model: {args.model_name}\n")
         f.write(f"Dataset: {DATASET}\n")
         f.write(f"Test Size: {len(test_data)}\n")

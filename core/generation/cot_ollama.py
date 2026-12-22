@@ -1,3 +1,8 @@
+# 允许直接以 `python core/.../xxx.py` 运行
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import json
 import time
 import os
@@ -9,9 +14,9 @@ import pandas as pd
 from tqdm import tqdm
 import os
 
-from Config import DATASET,OLLAMA_OLLAMA_MODEL_NAMESS, MODEL_PATHS, OLLAMA_OUTPUT_FILE,TEMPERATURE, TOP_P
-from Prompts import SYSTEM_INSTRUCTION_COT
-from base_model import BaseQwenModel
+from config import DATASET, OLLAMA_MODEL_NAME, OLLAMA_OUTPUT_FILE, TEMPERATURE, TOP_P
+from core.prompts import SYSTEM_INSTRUCTION_COT
+from core.models.base import BaseQwenModel
 
 
 
@@ -47,7 +52,7 @@ def generate_cot_response(data: List[Tuple[str, int]]):
         ]
         try:
             response: ChatResponse = chat(
-                model=OLLAMA_OLLAMA_MODEL_NAMESS,
+                model=OLLAMA_MODEL_NAME,
                 messages=messages,
                 options={
                     "temperature": TEMPERATURE,
@@ -70,11 +75,11 @@ def generate_cot_response(data: List[Tuple[str, int]]):
 
 def main():
     print(f"正在初始化数据构建任务...")
-    print(f"模型：{OLLAMA_OLLAMA_MODEL_NAMESS}")
+    print(f"模型：{OLLAMA_MODEL_NAME}")
     
     # 检查模型可用性
     try:
-        chat(model=OLLAMA_OLLAMA_MODEL_NAMESS, messages=[{'role': 'user', 'content': 'ping'}])
+        chat(model=OLLAMA_MODEL_NAME, messages=[{'role': 'user', 'content': 'ping'}])
         print("模型连接检查通过。")
     except Exception as e:
         print(f"模型连接失败，请确认 Ollama 服务已启动且模型已拉取：{e}")

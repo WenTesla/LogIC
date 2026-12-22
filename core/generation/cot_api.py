@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*-
+# 允许直接以 `python core/.../xxx.py` 运行
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 """
 DeepSeek COT 数据集构建脚本（远程 API 调用版）
 支持调用 DeepSeek 系列模型生成思维链响应
@@ -15,10 +20,10 @@ import pandas as pd
 from tqdm import tqdm
 import os
 
-from Prompts import SYSTEM_INSTRUCTION_COT
-from base_model import BaseQwenModel
+from core.prompts import SYSTEM_INSTRUCTION_COT
+from core.models.base import BaseQwenModel
 
-from Config import API_KEY, BASE_URL, MODEL_NAME, API_OUTPUT_FILE,DATASET,MAX_RETRIES, TEMPERATURE, TOP_P, RETRY_DELAY,MAX_TOKENS
+from config import API_KEY, BASE_URL, MODEL_NAME, API_OUTPUT_FILE,DATASET,MAX_RETRIES, TEMPERATURE, TOP_P, RETRY_DELAY,MAX_TOKENS
 
 
 

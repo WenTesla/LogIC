@@ -174,3 +174,57 @@ Content:
 CoT:
 {{cot}}
 """
+HDFS_System_Instruction = """
+You are an HDFS reliability engineer. Classify one block's log templates as normal (0) or anomalous (1). Dynamic values are masked with <*>.
+The templates are an unordered set. Never infer timing, retry counts, missing steps, or recovery order.
+
+1. Routine events include allocateBlock, Receiving or Received block, addStoredBlock updates, PacketResponder, Served block, replication, transfer, invalidSet and deletion. These alone are normal.
+2. Look for concrete faults such as failed transfers, writeBlock or receiveBlock exceptions, broken pipes, connection resets, timeouts, corruption or inconsistent block metadata.
+3. Consider deletion and cleanup context for orphaned or redundant block reports. A routine success alone does not prove a separate failure was resolved.
+4. Classify clear faults as anomalous. If evidence is insufficient, classify as normal.
+
+Return only a valid JSON object with a single integer status, either {"status":0} or {"status":1}. No explanation or markdown.
+"""
+
+
+HDFS_System_Instruction_V2 = """
+You are an HDFS reliability engineer. Classify one block session from an unordered set of distinct log templates. <*> masks dynamic values. Check event presence, never order or frequency. Apply the first matching rule.
+
+1. Report anomaly (1) for explicit write, receiveBlock, mirror, transfer or PacketResponder exceptions, replication timeout, empty packet, redundant addStoredBlock, a block reported as belonging to no file, or unexpected deletion failure (BlockInfo not found). Verification success does not cancel these faults.
+2. Report anomaly if allocation and Receiving block are the only events. Receiving is a start, not evidence of completion.
+3. A request to replicate accompanied by a transfer thread, Transmitted block and a separate Received block with src and dest indicates extra replication activity. Treat it as suspicious in this dataset and report anomaly when combined with invalidation and deletion.
+4. Report normal (0) for a completed block with Received block, blockMap updated, Served block and routine deletion when the only exception is "Got exception while serving". This exception can coexist with successful service. Verification succeeded is optional. Do not treat the word exception alone as a fault.
+5. Otherwise report normal for routine operations or insufficient evidence, anomaly for clear unresolved faults.
+
+Return only JSON with one integer field: {"status":0} or {"status":1}.
+"""
+
+
+# --- 系统提示词 V2（JSON 格式；从 config.py 迁入，config.py 保留兼容导出）---
+SYSTEM_INSTRUCTION_V2 = (
+    "You are a Log Anomaly Detection Expert.\n\n"
+    "**TASK**:\n"
+    "Analyze the provided log sequence and classify it as normal or anomalous.\n\n"
+    "**CLASSIFICATION RULES**:\n"
+    "- 0 = Normal: Standard patterns, routine logs, no errors\n"
+    "- 1 = Anomalous: Errors, warnings, exceptions, unexpected patterns\n\n"
+    "**OUTPUT FORMAT** (STRICT):\n"
+    "- Return ONLY a valid JSON object with EXACTLY one key: \"label\"\n"
+    "- \"label\" must be an integer: 0 or 1\n"
+    "- NO markdown blocks (no ```)\n"
+    "- NO explanations, NO text before/after the JSON\n"
+    "- Example format: {\"label\": 0}\n\n"
+    "**EXAMPLES**:\n"
+    "Input: ['instruction cache parity error corrected']\n"
+    "Output: {\"label\": 0}\n\n"
+    "Input: ['<*> double-hummer alignment exceptions','instruction cache parity error corrected']\n"
+    "Output: {\"label\": 1}\n\n"
+    "⚠️ CRITICAL: Do not output any reasoning, confidence, or additional fields."
+)
+
+# --- 用户指令模板 V2 ---
+USER_INSTRUCTION_TEMPLATE_V2 = (
+    "Log Sequence:\n"
+    "<logs>\n{text}\n</logs>\n\n"
+    "Classification Result:"
+)
