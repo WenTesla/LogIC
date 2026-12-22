@@ -103,6 +103,17 @@ class BaseQwenModel(ABC):
                     train_data = data[:split_index]
                     test_data = data[split_index:]
                     print(f"按时间顺序划分数据，训练集占70%，测试集占30%")
+                elif sample_method == "template":
+                    # 按唯一模板划分：同一模板不会同时进入训练集和测试集。
+                    # HDFS 99.97% 的分组是重复的，随机划分会让测试模板几乎全部出现在训练集里。
+                    unique_texts = list(dict.fromkeys(text for text, _ in data))
+                    train_texts, test_texts = train_test_split(
+                        unique_texts, test_size=0.3, random_state=42
+                    )
+                    train_text_set, test_text_set = set(train_texts), set(test_texts)
+                    train_data = [item for item in data if item[0] in train_text_set]
+                    test_data = [item for item in data if item[0] in test_text_set]
+                    print(f"按唯一模板划分数据：训练集覆盖 {len(train_text_set)} 个模板，测试集覆盖 {len(test_text_set)} 个模板（两组模板不重叠）")
                 else:
                     raise ValueError(f"未知的采样方法: {sample_method}")
                 

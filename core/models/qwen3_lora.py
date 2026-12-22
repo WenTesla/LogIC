@@ -234,8 +234,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             bf16=is_bfloat16_supported(),
             optim="adamw_8bit",
             seed=3407,
-            # report_to=["none"],
-            report_to=["swanlab"],
+            report_to=["none"],
             resume_from_checkpoint=output_dir,
             disable_tqdm=False,  # 显示训练进度条
         )
@@ -261,7 +260,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
 
         trainer = SFTTrainer(
             model = self.model,
-            tokenizer = self.tokenizer,
+            processing_class = self.tokenizer,
             args = training_args,
             train_dataset = tokenized_training_data,
             eval_dataset = tokenized_test_data,

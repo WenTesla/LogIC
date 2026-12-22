@@ -11,3 +11,10 @@ outputs/
 
 # uv 本地虚拟环境（依赖由 pyproject.toml + uv.lock 锁定）
 .venv/
+
+# 本地基座模型权重（体积大，不入库）
+/models/
+
+# SSH 密钥，仅用于推送，不入库
+id_rsa
+id_rsa.pub

@@ -76,7 +76,7 @@ uv run --group full python -m core.evaluation.unsloth --model_size 2B --sample_r
 
 在 config.py 中至少确认以下字段：
 
-- DATASET: 当前数据集（如 Spirit/BGL）
+- DATASET: 当前数据集（当前为 HDFS；可选 BGL / Spirit / Thunderbird / Hadoop）
 - QWEN3_MODELS: 基座模型路径与训练超参数
 - OLLAMA_MODEL_NAME: Ollama 评估/生成使用的大模型
 - OLLAMA_OUTPUT_FILE: Ollama CoT 输出路径
@@ -270,6 +270,108 @@ ollama list
 
 请检查 core/models/train.py 中初始化命名逻辑，确保 model_name 使用配置中的 model_name，而不是硬编码字符串。
 
-## 9. 致谢
+## 9. HDFS 异常检测 SFT 实操指南（当前配置）
+
+本节记录当前仓库已验证的 HDFS 异常检测微调流程：只做 AD 任务、不做蒸馏，统一使用 uv 环境。
+
+### 9.1 基座模型下载
+
+`config.py` 中 `QWEN3_MODELS[*]["base_model"]` 使用 `../models/...` 相对路径，且训练脚本以 `local_files_only=True` 加载，不会自动下载。需要先把模型放到仓库同级 `models/` 目录（本工作区已创建 `/models -> /workspace/models` 软链接）：
+
+```bash
+uvx --from modelscope modelscope download Qwen/Qwen3-0.6B --local_dir ../models/Qwen3-0.6B
+uvx --from modelscope modelscope download Qwen/Qwen3.5-0.8B --local_dir ../models/Qwen3.5-0.8B
+uvx --from modelscope modelscope download Qwen/Qwen3-1.7B --local_dir ../models/Qwen3-1.7B
+uvx --from modelscope modelscope download Qwen/Qwen3.5-2B --local_dir ../models/Qwen3.5-2B
+uvx --from modelscope modelscope download Qwen/Qwen3-4B --local_dir ../models/Qwen3-4B
+uvx --from modelscope modelscope download Qwen/Qwen3-4B-Instruct-2507 --local_dir ../models/Qwen3-4B-Instruct-2507
+uvx --from modelscope modelscope download Qwen/Qwen3-8B --local_dir ../models/Qwen3-8B
+uvx --from modelscope modelscope download Qwen/Qwen3.5-9B --local_dir ../models/Qwen3.5-9B
+uvx --from modelscope modelscope download Qwen/Qwen3-14B --local_dir ../models/Qwen3-14B
+```
+
+当前所有规格均已下载，对应关系：
+
+| 规格 | 模型 | 体积 | 备注 |
+|---|---|---|---|
+| `0.6B` | Qwen3-0.6B | 1.5 GB | 纯文本 |
+| `0.8B` | Qwen3.5-0.8B | 1.7 GB | 多模态 `Qwen3_5ForConditionalGeneration` |
+| `1.7B` | Qwen3-1.7B | 3.8 GB | 纯文本 |
+| `2B` | Qwen3.5-2B | 4.3 GB | 多模态 |
+| `4B` | Qwen3-4B | 7.6 GB | 纯文本 |
+| `4B Instruction` | Qwen3-4B-Instruct-2507 | 7.6 GB | 纯文本指令版 |
+| `8B` | Qwen3-8B | 16 GB | 纯文本 |
+| `9B` | Qwen3.5-9B | 19 GB | 多模态 |
+| `14B` | Qwen3-14B | 28 GB | 纯文本 |
+
+`models/` 已加入 `.gitignore`。以上规格在 RTX 3090（24 GB）上均可在 QLoRA 4-bit 下微调，8B/9B/14B 需适当调小 batch size。
+
+### 9.2 数据与划分方式
+
+- `config.py` 当前 `DATASET = "HDFS"`，训练/评估读取 `outputs/HDFS/grouped_logs.csv`（已存在，575,061 行，其中仅 196 个唯一模板，重复率 99.97%）。
+- 由于重复率极高，新增 `--sample_method template`：先按唯一模板划分（137 个训练模板 / 59 个测试模板，互不重叠），再把训练行去重，测试集保留全量原始行以便把预测映射回去。训练和评估必须都使用 `template`，否则划分不一致。
+- 注意：21 个模板同时存在正常/异常标签，同一模板的预测不可能同时满足两种标签，这是数据本身的上限。
+
+### 9.3 微调（AD，不蒸馏）
+
+```bash
+uv sync --group full
+uv run --group full python -m core.models.train --model_size 0.6B --sample_method template
+```
+
+把 `--model_size` 换成 `0.8B` / `1.7B` / `2B` / `4B` / `"4B Instruction"` / `8B` / `9B` / `14B` 即可微调其他规格（含空格的规格名要加引号）。
+
+不要加 `--use_distill_data` / `--distill_data_path`，否则会走蒸馏数据训练。权重输出：`./checkpoints/HDFS/ad/{model_name}_final`。
+
+### 9.4 微调前后效果对比
+
+```bash
+uv run --group full python -m core.evaluation.unsloth \
+  --model_size 0.6B --sample_method template --max_test_samples -1 --output_dir results
+```
+
+- 评估先加载纯基座模型（zero-shot），再加载「基座 + LoRA 适配器」，同一批测试样本跑两次。
+- 推理去重：401,578 条测试行只推理 59 次，再按原始下标映射回每一行计算全量指标；报告里同时给出唯一模板层面的参考指标。
+- 输出：`results/Qwen3-0.6B-LoRA-Unsloth_evaluation_report.txt`，含 TP/TN/FP/FN、precision、recall、F1。
+- 默认 LoRA 路径已修正为 `./checkpoints/HDFS/ad/{model_name}_final`，也可用 `--lora_model_path` 覆盖。
+
+### 9.5 微调使用的提示词
+
+只使用 `core/prompts.py` 的 `System_Instruction` 和 `USER_INSTRUCTION_TEMPLATE`。system 提示为：
+
+```text
+Input: a Log sequence
+Task: Detect anomaly (0=normal, 1=anomalous)
+Output: Must be {"status": number}
+
+Example: {"status": 0}
+```
+
+user 模板只有 `{log_template_sequence}` 一行；assistant 目标为 `{"status": 0/1}`。训练和评估使用同一对模板。
+
+`HDFS_System_Instruction` / `HDFS_System_Instruction_V2`、`Zero_Shot_System_Instruction` 等没有参与微调，只用于 `hdfs_api.py`、`hdfs_silicon.py`、`vllm.py` 等其他评估。若要改用 HDFS 专用提示词，必须同时修改 `core/models/train.py` 和 `core/evaluation/unsloth.py` 的 `self.SYSTEM_INSTRUCTION`，否则前后对比不成立。
+
+### 9.6 兼容性修复
+
+当前代码已修复以下会导致训练/评估启动失败的问题：
+
+- `report_to=["swanlab"]` 改为 `["none"]`（swanlab 不在锁定依赖里）。
+- `SFTTrainer(tokenizer=...)` 改为 `processing_class=...`（trl 0.24 已移除 `tokenizer` 参数）。
+- 评估加载 LoRA 改为「基座 + `PeftModel.from_pretrained(adapter)`」，原实现把适配器目录当完整模型加载会失败。
+- 训练脚本 `--sample_method` 增加 `template` 选项；评估脚本增加 `--sample_method` 并对齐默认划分。
+
+### 9.7 超参位置
+
+所有规格的 batch、学习率、LoRA rank 等都在 `config.py` 的 `QWEN3_MODELS` 中修改：
+
+- 0.6B / 0.8B: batch 64, lr 2e-4, r=16, α=32, dropout 0.05
+- 1.7B: batch 32, lr 1e-4, r=24, α=48
+- 2B: batch 24, lr 7e-4, r=24, α=48
+- 4B / 4B Instruction: batch 16, lr 5e-4, r=32, α=64
+- 8B / 9B / 14B: batch 8, lr 5e-4, r=16, α=32
+
+在 RTX 3090（24 GB）上，8B/9B/14B 建议先把 `recommended_batch_size` 调到 2~4，显存仍有余量再逐步加大；14B 最保守。按模板划分后训练样本约 153 条（2 epochs 约 5 步），效果不明显时可调大 `epochs`。
+
+## 10. 致谢
 
 感谢 Qwen、Unsloth、vLLM、Ollama、DeepSeek 及相关开源社区。

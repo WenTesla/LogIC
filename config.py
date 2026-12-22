@@ -25,7 +25,7 @@ OUTPUT_DIR = PROJECT_ROOT / "outputs"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 HDFS_OUTPUT_ROOT = OUTPUT_DIR / "HDFS"
 
-DATASET = "Spirit"  # 数据集名称（BGL / HDFS / Spirit / Thunderbird / Hadoop）
+DATASET = "HDFS"  # 数据集名称（BGL / HDFS / Spirit / Thunderbird / Hadoop）
 TEACHER_MODEL = "Qwen3-0.6B"  # 蒸馏教师模型名称（预留）
 
 

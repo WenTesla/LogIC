@@ -292,8 +292,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
             bf16=is_bfloat16_supported(),
             optim="adamw_8bit",
             seed=3407,
-            # report_to=["none"],
-            report_to=["swanlab"],
+            report_to=["none"],
             resume_from_checkpoint=output_dir,
             disable_tqdm=False,  # 显示训练进度条
         )
@@ -303,7 +302,7 @@ class Qwen3_LoRAUniversal(BaseQwenModel):
 
         trainer = SFTTrainer(
             model = self.model,
-            tokenizer = self.tokenizer,
+            processing_class = self.tokenizer,
             args = training_args,
             train_dataset = tokenized_training_data,
             # eval_dataset = tokenized_test_data,
@@ -357,7 +356,7 @@ def main():
     """主函数"""
     parser = argparse.ArgumentParser(description='Qwen3 家族-LoRA 训练脚本（Unsloth 专用）')
     parser.add_argument('--model_size', type=str, choices=list(QWEN3_MODELS.keys()), help='模型规模')
-    parser.add_argument('--sample_method', type=str, default='random', choices=['random', 'time'], help='数据抽样方式')
+    parser.add_argument('--sample_method', type=str, default='random', choices=['random', 'time', 'template'], help='数据抽样方式；template 按唯一模板划分，避免重复模板泄漏')
 
     parser.add_argument('--max_samples', type=int, default=0, help='最大训练样本数')
     parser.add_argument('--no_4bit', action='store_true', help='禁用 4-bit 量化')
