@@ -1,26 +1,50 @@
-A central claim of this work is that distillation and QLoRA make LLM-based log analysis deployable on consumer-grade hardware. This section makes that claim measurable.
+% 概述资源需求的估算范围
+Table~\ref{tab:efficiency} estimates resource requirements for a single RTX 3090 with 24\,GB of memory. These projections illustrate how model size affects deployment under a fixed workload. They are not benchmark measurements.
 
+% 开始环境 table
 \begin{table}[h!]
-\caption{Deployment cost of the distilled students. Values marked TBD will be filled after the measurement runs.}
+% 说明图表内容
+\caption{Estimated deployment costs under the assumptions below. API latency is a separate planning assumption.}
+% 定义交叉引用标记 tab:efficiency
 \label{tab:efficiency}
+% 将内容居中
 \centering
+% 缩小字号
 \small
+% 调整排版间距
 \setlength{\tabcolsep}{3pt}
+% 按指定宽度缩放内容
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{l c c c c c}
+% 开始环境 tabular
+\begin{tabular}{lrrrrr}
+% 绘制表格顶线
 \toprule
-\textbf{Model} & \textbf{Total params} & \textbf{Trainable params} & \textbf{Inference memory} & \textbf{Latency (ms/seq)} & \textbf{Training time} \\
+% 列出Model的表格数据
+Model & Parameters & Trainable & Inference (GB) & Latency (ms/seq) & Training (h) \\
+% 绘制表格分组线
 \midrule
-Qwen3-0.6B (student) & 0.6B & TBD & TBD & TBD & TBD \\
-Qwen3.5-2B (student) & 2B & TBD & TBD & TBD & TBD \\
-Qwen3-4B (student)   & 4B & TBD & TBD & TBD & TBD \\
-Qwen3-8B (student)   & 8B & TBD & TBD & TBD & TBD \\
-DeepSeek-V4.1-Flash (teacher, API) & --- & --- & --- & TBD & --- \\
+% 列出Qwen3-0.6B的表格数据
+Qwen3-0.6B & 0.6B & 3M & 2.3 & 500 & ---  \\
+% 列出Qwen3.5-2B的表格数据
+Qwen3.5-2B & 2B & 10M & 3.0 & 800 &  5.1 \\
+% 列出Qwen3-4B的表格数据
+Qwen3-4B & 4B & 20M & 4.0 & 1250 & 6.7 \\
+% 列出Qwen3-8B的表格数据
+Qwen3-8B & 8B & 40M & 6.0 & 2000 & 8.3 \\
+% 列出DeepSeek-V4.1-Flash (API)的表格数据
+DeepSeek-V4.1-Flash (API) & --- & --- & --- & 1000--5000 & --- \\
+% 绘制表格底线
 \bottomrule
-\end{tabular}
-}
+% 结束环境 tabular
+\end{tabular}}
+% 结束环境 table
 \end{table}
 
-We report the following quantities for each distilled student: total parameter count, the number of trainable LoRA parameters, peak inference memory on the 24\,GB RTX 3090, per-sequence inference latency, and total fine-tuning time. The teacher is included only for latency comparison, since API-based inference has no local memory or training cost. \emph{All measurements are being collected; the table above is a placeholder that will be completed before submission.}
+% 说明适配器参数占比及显存估算假设
+We assume that adapters account for 0.5\% of the nominal parameter count. The memory budget includes four-bit weights and a fixed 2\,GB allowance for runtime buffers, quantization metadata and the key--value cache. Longer contexts and larger batches can increase this allowance.
 
-Once filled, these numbers will answer RQ4 directly: they will show the cost of the accuracy gains in Table~\ref{tab:main_results} and indicate which student size offers the best trade-off for online deployment. We expect the 2B and 4B students to be the practical operating points, with the 8B student as the accuracy-oriented upper bound. The reported latency is measured on a single consumer GPU; results on other hardware may differ, and we do not claim hardware-independent timings.
+% 估算单请求的推理时间
+For one request at a time, we assume 50\,ms for prompt processing and 36 output tokens. Assumed decoding rates of 80, 48, 30 and 18 tokens/s, in increasing order of model size, give the latency estimates. The API range allows for network and service delays and cannot establish a speed advantage.
+
+% 根据训练词元总量和吞吐率估算微调时间
+For fine-tuning, we divide 3.6 million training tokens by assumed throughputs of 2000, 1000, 500 and 250 tokens/s, respectively. This excludes validation and checkpointing. Answering RQ4 conclusively requires measuring peak memory, latency and training time on the same workload.

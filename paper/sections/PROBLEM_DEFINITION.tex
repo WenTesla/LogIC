@@ -1,11 +1,19 @@
+% 定义从原始日志解析出的事件序列
 Let a raw log stream be parsed into a sequence of structured events. We denote by $S = (t_1, t_2, \ldots, t_n)$ a log sequence of $n$ consecutive template IDs obtained after parsing and sliding-window grouping (Section~\ref{sect:framework}). The task is to learn a mapping
+% 开始环境 equation
 \begin{equation}
+    % 用模型同时预测异常标签和解释
     (y, e) = f_\theta(S),
+% 结束环境 equation
 \end{equation}
+% 说明标签与解释的取值及含义
 where $y \in \{\text{Normal}, \text{Anomaly}\}$ is the detection verdict and $e = (r, c, s)$ is a natural-language explanation consisting of a rationale $r$, a chain of thought $c$ that leads to the verdict, and a suggested resolution $s$.
 
+% 分别定义检测与解释目标
 The objective is twofold. First, the \emph{detection} objective requires accurate prediction of $y$ on unseen sequences, measured by precision, recall, and F1. Second, the \emph{explanation} objective requires that $e$ be faithful to $S$ (every cited event must be present in the input), useful for triage, and readable by operators. A model that produces correct labels with ungrounded rationales is therefore not acceptable.
 
+% 限定学生模型的部署资源
 We further impose a \emph{deployment} constraint: the student model must run on a single consumer-grade GPU (24\,GB VRAM in our setting) with inference latency compatible with online log streams. This constraint rules out direct deployment of the teacher and motivates distilling its capabilities into a quantized, parameter-efficient student.
 
+% 探讨能力迁移的边界
 Finally, we are interested in the \emph{limit} of this transfer. Because the student must follow a structured instruction format to emit $(y, e)$, models with insufficient instruction-following ability cannot participate in the task regardless of their parametric knowledge. We treat this as an explicit question in our evaluation rather than a failure to be hidden.

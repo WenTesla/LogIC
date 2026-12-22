@@ -4,8 +4,11 @@
 % Section: TC: Data-Intelligence Empowered Information Systems
 % Build: pdflatex (from this directory; uses Definitions/ and Figures/)
 %=================================================================
+% 选用CMC期刊多作者投稿模板
 \documentclass[cmc,article,submit,moreauthors,pdftex]{Definitions/tsp}
+% 载入文件 Definitions/package
 \input{Definitions/package}
+% 载入文件 Definitions/unicode
 \input{Definitions/unicode}
 
 %=================================================================
@@ -21,38 +24,62 @@
 %=================================================================
 % Front matter — journal metadata (assigned by the Editorial Office)
 %=================================================================
+% 设置连续页码选项
 \continuouspages{}
+% 指定起始页
 \firstpage{1}
+% 允许在内部命令名中使用@
 \makeatletter
+% 初始化页码计数器
 \setcounter{page}{\@firstpage}
+% 恢复@的普通字符含义
 \makeatother
+% 设置卷号
 \pubvolume{0}
+% 设置期号
 \issuenum{0}
+% 设置电子定位号
 \elocationid{0}
+% 指定文章编号
 \articlenumber{0}
+% 设置出版年份
 \pubyear{2027}
+% 指定DOI年份
 \doiyear{2027}
+% 注明版权年份
 \copyrightyear{2027}
+% 填写收稿日期
 \datereceived{Day Month Year}
+% 填写录用日期
 \dateaccepted{Day Month Year}
+% 预留在线首发日期
 \dateonlinefirst{}
+% 填写出版日期
 \datepublished{Day Month Year}
 
 %=================================================================
 % Title / Authors / Affiliations
 %=================================================================
+% 给出论文标题
 \Title{LogIC: Accurate and Interpretable Log Anomaly Detection with Distilled LLMs}
 
+% 列出作者和单位编号
 \Author{Bowen Zhang\textsuperscript{1}, Chunbo Liu\textsuperscript{2,*} and Zhaojun Gu\textsuperscript{2}}
 
+% 设置作者姓名列表
 \AuthorNames{Bowen Zhang, Chunbo Liu and Zhaojun Gu}
 
+% 开始填写作者单位
 \address{%
+% 列出第一单位
 \textsuperscript{1}School of Computer and Artificial Intelligence, Civil Aviation University of China, Tianjin 300300, China
 
+% 列出第二单位
 \textsuperscript{2}Information Security Evaluation Center, Civil Aviation University of China, Tianjin 300300, China
+% 结束单位列表
 }%
 
+% 指定通讯作者和邮箱
 \corres{Corresponding Author: Chunbo Liu. Email: cbliu@cauc.edu.cn}
 
 \firstnote{An early version of this work appeared in Proceedings of WISA 2026, paper P00365. This journal version substantially extends it with additional experiments, baselines, and interpretability analysis.} % Source declaration of the conference version
@@ -60,73 +87,115 @@
 %=================================================================
 % Abstract (200-400 words for research article, no citations)
 %=================================================================
+% 概述研究动机、方法与实验结果
 \abstract{Log anomaly detection is critical to the reliability of large-scale distributed systems, yet most existing approaches return only binary verdicts and offer no account of why an event is anomalous. Large Language Models (LLMs) can in principle supply natural-language rationales, but applying them off the shelf to raw logs is unreliable: without domain rules they confuse benign warnings with genuine faults, and without grounding they fabricate plausible causal chains. We present LogIC, a framework that turns a large reasoning model into a small, deployable log analyst. A teacher LLM generates chain-of-thought explanations, verdicts, and candidate resolutions for anomalous log sequences; these are combined with classification instructions into a mixed corpus that fine-tunes a quantized student via QLoRA. The resulting model performs anomaly detection and, when an anomaly is flagged, produces a human-readable explanation in the same pass. We further examine where this transfer breaks down: a 0.6B student lacks the instruction-following ability to produce valid outputs at all, which delimits the minimum viable scale for this design. Experiments on two supercomputing log datasets show that LogIC improves detection performance over deep-learning and LLM-based baselines while approaching the explanatory quality of its teacher, and we report the latency, memory, and parameter costs of the resulting models. The study isolates the contribution of each component through ablation, analyzes cross-dataset generalization, and evaluates explanation faithfulness with both automated and human judges. Code is available at https://github.com/WenTesla/LogIC}
 
+% 列出检索关键词
 \keyword{Log anomaly detection; Large Language Model (LLM); Interpretability; Knowledge distillation}
 
 %=================================================================
+% 开始环境 document
 \begin{document}
 
+% 设置章节标题 Introduction
 \section{Introduction}
+% 定义交叉引用标记 sect:intro
 \label{sect:intro}
+% 载入文件 sections/INTRODUCTION
 \input{sections/INTRODUCTION}
 
+% 设置章节标题 Related Work
 \section{Related Work}
+% 定义交叉引用标记 sect:related
 \label{sect:related}
+% 载入文件 sections/RELATED_WORK
 \input{sections/RELATED_WORK}
 
+% 设置章节标题 Problem Definition
 \section{Problem Definition}
+% 定义交叉引用标记 sect:problem
 \label{sect:problem}
+% 载入文件 sections/PROBLEM_DEFINITION
 \input{sections/PROBLEM_DEFINITION}
 
+% 设置章节标题 LogIC Framework
 \section{LogIC Framework}
+% 定义交叉引用标记 sect:framework
 \label{sect:framework}
+% 载入文件 sections/FRAMEWORK
 \input{sections/FRAMEWORK}
 
+% 设置章节标题 Experimental Methodology
 \section{Experimental Methodology}
+% 定义交叉引用标记 sect:methodology
 \label{sect:methodology}
+% 载入文件 sections/METHODOLOGY
 \input{sections/METHODOLOGY}
 
+% 设置章节标题 Detection Performance
 \section{Detection Performance}
+% 定义交叉引用标记 sect:detection
 \label{sect:detection}
+% 载入文件 sections/DETECTION
 \input{sections/DETECTION}
 
+% 设置章节标题 Ablation and Generalization Analysis
 \section{Ablation and Generalization Analysis}
+% 定义交叉引用标记 sect:ablation
 \label{sect:ablation}
+% 载入文件 sections/ABLATION
 \input{sections/ABLATION}
 
-\section{Explanation Faithfulness and Human Evaluation}
+% 设置章节标题 Explanation Quality and Faithfulness
+\section{Explanation Quality and Faithfulness}
+% 定义交叉引用标记 sect:explanation
 \label{sect:explanation}
+% 载入文件 sections/EXPLANATION
 \input{sections/EXPLANATION}
 
+% 设置章节标题 Efficiency and Deployment Analysis
 \section{Efficiency and Deployment Analysis}
+% 定义交叉引用标记 sect:efficiency
 \label{sect:efficiency}
+% 载入文件 sections/EFFICIENCY
 \input{sections/EFFICIENCY}
 
+% 设置章节标题 Conclusion
 \section{Conclusion}
+% 定义交叉引用标记 sect:conclusion
 \label{sect:conclusion}
+% 载入文件 sections/CONCLUSION
 \input{sections/CONCLUSION}
 
 %=================================================================
 % Declarations (required by CMC)
 %=================================================================
-\acknowledgement{The authors gratefully acknowledge the Qwen team for open-sourcing their lightweight language models, which provided the foundation for the distilled models developed in this work.}
+% 致谢模型提供方
+\acknowledgement{We gratefully acknowledge the Qwen team for open-sourcing their lightweight language models, which provided the foundation for the models developed in this work.}
 
+% 声明经费来源
 \funding{This work was supported by National Natural Science Foundation of China (U2333201), National Key R\&D Program of China (2021YFF0603902), and Civil Aviation Safety Capacity Building Foundation of China (PESA2024111, RJ2025039).}
 
-\authorcontributions{Conceptualization, Zhaojun Gu and Chunbo Liu; methodology, Zhaojun Gu and Bowen Zhang; software, Bowen Zhang; validation, Bowen Zhang; writing---original draft preparation, Zhaojun Gu and Bowen Zhang; writing---review and editing, Chunbo Liu; supervision, Chunbo Liu; funding acquisition, Chunbo Liu. All authors reviewed the results and approved the final version of the manuscript.}
+% 说明作者分工
+\authorcontributions{Conceptualization, Zhaojun Gu and Chunbo Liu; methodology, Bowen Zhang; software, Bowen Zhang; validation, Bowen Zhang; writing---original draft preparation, Zhaojun Gu and Bowen Zhang; writing---review and editing, Chunbo Liu; supervision, Chunbo Liu; funding acquisition, Chunbo Liu. All authors reviewed the results and approved the final version of the manuscript.}
 
+% 说明实验数据及材料的获取方式
 \availabilityofdataandmaterials{The datasets used in this study are openly available in LogHub at \url{https://github.com/logpai/loghub}. The source code is available at \url{https://github.com/WenTesla/LogIC}.}
 
+% 声明伦理审批情况
 \ethicsapproval{This article does not contain any studies with human participants or animals performed by any of the authors.}
 
+% 披露利益冲突情况
 \conflictsofinterest{The authors declare no conflict of interest.}
 
 %=================================================================
 % References (Vancouver style, via BibTeX)
 %=================================================================
+% 设置参考文献标题
 \reftitle{References}
-\bibliographystyle{Definitions/vancouver}
+
+% 载入参考文献数据库
 \bibliography{ref}
 
+% 结束环境 document
 \end{document}

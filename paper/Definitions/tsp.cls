@@ -29,7 +29,7 @@
 \RequirePackage{setspace}
 \RequirePackage{enumitem}
 \RequirePackage{libertine}
-\RequirePackage{libertinust1math} % Libertine math 2025.10.22
+\IfFileExists{libertinust1-mathsym.pfb}{\RequirePackage{libertinust1math}}{} % Libertine math 2025.10.22
 %\RequirePackage{EB Garamond} % font
 %\RequirePackage{libertine} 
 %\RequirePackage{newtxmath}

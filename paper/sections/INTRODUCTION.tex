@@ -1,34 +1,58 @@
+% 说明日志异常检测对系统可靠性的意义
 Log anomaly detection is a fundamental cornerstone for ensuring the reliability and stability of modern large-scale IT systems\cite{Deldari2021AIOps}. As systems grow in scale and dynamism, a single incident can produce millions of log lines, making manual inspection infeasible and automating both detection and diagnosis a practical necessity.
 
+% 回顾深度学习序列建模方法及其局限
 Deep learning-based sequence modeling has been the dominant paradigm, achieving high accuracy and low inference latency by learning the temporal patterns of normal logs. Yet these methods return only a binary verdict; they do not explain \emph{why} an event is anomalous, leaving operators to reconstruct the cause by hand. Large Language Models (LLMs) offer an appealing alternative: by treating log entries as text, an LLM can in principle both detect deviations and produce a human-readable rationale, and its few-shot reasoning may transfer across log formats without retraining.
 
+% 分析通用大模型直接检测日志时的失误
 However, applying an off-the-shelf LLM directly to logs is unreliable in practice. Without domain rules, a plain prompt cannot distinguish a benign warning from a genuine failure; with no grounding in the log, the model can invent a causal chain that sounds plausible but has no basis in the evidence. Figure~\ref{fig:failure_modes} illustrates both failure modes on real cases from BGL and HDFS: the left panel shows a fabricated ``firmware corruption'' explanation for an unrecognized-message log line (a false positive), while the right panel shows a WARN line being flagged as anomalous even though the same block was successfully written. These two failure modes motivate the need for domain-specific adaptation rather than prompt engineering alone.
 
+% 开始环境 figure
 \begin{figure}[tbh]
+    % 将内容居中
     \centering
+    % 插入图片 failure_modes.pdf
     \includegraphics[width=1.0\linewidth]{failure_modes.pdf}
-    \caption{Failure modes of applying an off-the-shelf LLM directly to log anomaly detection with a plain prompt: (left) hallucination fabricates an ungrounded causal chain, and (right) the lack of domain rules prevents the model from telling benign warnings from real anomalies; both lead to false positives. Prompt-level strategies are compared separately in Section~\ref{sect:ablation}.}
+    % 说明图表内容
+    \caption{False positives from hallucinated causes (left) and benign warnings (right).}
+    % 定义交叉引用标记 fig:failure_modes
     \label{fig:failure_modes}
+% 结束环境 figure
 \end{figure}
 
+% 指出不同规模模型的推理能力差距
 A further limitation is a clear capability gap across model scales. Our preliminary study shows that large-parameter LLMs exhibit stronger reasoning and more faithful, domain-grounded interpretations of logs, whereas small-parameter LLMs---although far more practical for on-premise deployment---often struggle with domain understanding and generate unreliable rationales (Fig.~\ref{fig:gap}). The gap is not purely continuous: below a certain scale, the model ceases to follow the task instruction at all. We observe this with Qwen3-0.6B, which fails to emit valid anomaly verdicts under our instruction format and therefore cannot be used for detection (see Section~\ref{sect:detection}). Bridging the gap between generic language understanding and specialized, trustworthy log analysis under realistic deployment constraints remains an open problem.
 
+% 开始环境 figure
 \begin{figure}[bth]
+    % 将内容居中
     \centering
+    % 插入图片 cot_gap.pdf
     \includegraphics[width=1.0\linewidth]{cot_gap.pdf}
+    % 说明图表内容
     \caption{The capability gap in reasoning and explanation generation between large- and small-scale LLMs (e.g., Qwen3)}
+    % 定义交叉引用标记 fig:gap
     \label{fig:gap}
+% 结束环境 figure
 \end{figure}
 
+% 提出LogIC并概述解决思路
 To address these challenges, we propose \textbf{LogIC}, a framework designed to endow log anomaly detection with enhanced \textbf{Log} \textbf{I}nterpretability and \textbf{C}omprehension, driven by step-by-step \textbf{logical} reasoning. Recognizing the practical deployment bottlenecks of massive LLMs, LogIC extracts the reasoning processes (chain-of-thought rationales) and domain knowledge of a large teacher model to build high-quality instruction data, which is then used to fine-tune a small-parameter student via QLoRA. This design reduces deployment overhead while equipping the student with anomaly detection capability and domain knowledge.
 
+% 概括本文的主要贡献
 In summary, our main contributions are as follows:
+% 开始环境 itemize
 \begin{itemize}
+  % 将教师模型的推理能力蒸馏到学生模型
   \item We propose a framework that distills the reasoning capabilities and domain knowledge of a large-parameter teacher into small-parameter students via mixed instruction fine-tuning and knowledge distillation, yielding both a detection verdict and a natural-language explanation in one pass.
 
+  % 系统分析本地大模型的日志检测能力
   \item We systematically characterize locally deployed LLMs for log anomaly detection across parameter scales (0.6B--8B) and prompting strategies. The study reveals both the unused potential of small models and a hard lower bound: the 0.6B model lacks the instruction-following ability to produce valid predictions at all.
 
+  % 同时评估检测性能和解释质量
   \item We evaluate detection performance and explanation quality on real-world log datasets, using automated and human judges, and decompose the contribution of each framework component through ablation and cross-dataset transfer.
 
+  % 量化蒸馏模型的部署开销
   \item We quantify the deployment cost of the distilled models---parameter count, inference latency, GPU memory, and training time---and show that the approach remains practical on consumer-grade hardware.
+% 结束环境 itemize
 \end{itemize}

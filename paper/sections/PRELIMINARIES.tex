@@ -1,27 +1,48 @@
 % \subsection{Preliminaries}
 
+% 设置子节标题 Task formulation.
 % \subsubsection{Task formulation.}
+% 定义日志序列的预测任务
 % Given a log sequence $X$, our goal is to predict an anomaly label $y \in \{\text{Normal}, \text{Anomaly}\}$ and to generate a natural-language explanation $e$ (e.g., rationale and potential resolution and the thought chain of decision-making). 
+% 开始环境 equation
 % \begin{equation}
+    % 联合输出标签和解释
 %     (y, e) = f_\theta(X),
+% 结束环境 equation
 % \end{equation}
+% 界定解释包含的信息
 % where $e$ encompasses the rationale, potential resolution, and the chain of thought underlying the decision-making process.
 
+% 设置子节标题 LoRA and QLoRA
 % \subsubsection{LoRA and QLoRA}
+% 介绍LoRA参数高效微调
 % Low-Rank Adaptation (LoRA) fine-tunes a pre-trained model by injecting trainable low-rank matrices into selected linear layers while keeping the original weights frozen. 
+% 说明原始权重矩阵的维度
 % For a weight matrix $W \in \mathbb{R}^{d \times k}$, LoRA parameterizes updates as:
+% 开始环境 equation
 % \begin{equation}
+% 用低秩乘积表示权重增量
 % W' = W + \Delta W,\quad \Delta W = BA,
+% 结束环境 equation
 % \end{equation}
+% 定义分解矩阵的维度和秩
 % where $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times k}$, and $r \ll \min(d,k)$.
+% 说明QLoRA如何量化冻结权重以节省显存
 % QLoRA further improves memory efficiency by quantizing frozen base weights to 4-bit (e.g., NF4) and training LoRA adapters in higher precision, enabling effective fine-tuning under limited hardware budgets.
 
+% 设置子节标题 Chain-of-Thought
 % \subsubsection{Chain-of-Thought}
+% 介绍思维链的中间推理步骤
 % Chain-of-Thought (CoT) prompting encourages LLMs to produce intermediate reasoning steps before the final answer, which improves performance on reasoning-intensive tasks and provides human-interpretable rationales~\cite{COT}. 
+% 将推理依据用作解释监督
 % In this work, CoT-style rationales serve as a form of explainability signal for training and distillation.
+% 设置子节标题 Knowledge distillation
 % \subsubsection{Knowledge distillation}
+% 介绍教师到学生的知识迁移
 % Knowledge distillation transfers capabilities from a high-capacity \emph{teacher} model to a lightweight \emph{student} model. 
+% 从标签蒸馏扩展到推理蒸馏
 % Beyond label distillation, recent practice also distills \emph{rationales} (e.g., CoT explanations) to improve a student model's interpretability. 
+% 联合迁移检测知识与解释能力
 % Accordingly, we distill both detection-relevant knowledge (for accurate anomaly prediction) and explanation knowledge (for faithful rationale generation) from the teacher to the student.
 % \subsection{Related Work}
 % \textbf{Deep learning methods} have widely treated log anomaly detection as sequence modeling tasks. Models like DeepLog~\cite{DeepLog} (LSTM-based), LogAnomaly~\cite{LogAnomaly} (semantics-aware), and LogBERT~\cite{LogBert} (Transformer-based) achieve high detection accuracy and low inference latency. 

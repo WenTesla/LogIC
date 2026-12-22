@@ -1,22 +1,52 @@
+% 设置小节标题 Log anomaly detection
 \subsection{Log anomaly detection}
 
-Log anomaly detection has been studied for nearly two decades. Early work applied data-mining techniques directly to console logs: Xu et al.~\cite{Xu2009ConsoleLogs} mined console logs with principal component analysis to detect large-scale system problems, establishing the premise that log sequences carry diagnosable signals. With the availability of labeled corpora~\cite{Loghub,LogDatasets}, the field shifted to learned sequence models. DeepLog~\cite{DeepLog} models normal log sequences with an LSTM and flags deviations from predicted event distributions. LogAnomaly~\cite{LogAnomaly} incorporates semantic embeddings of templates via \texttt{template2vec} to detect both sequential and quantitative anomalies, while LogBERT~\cite{LogBert} employs a Transformer pretrained on masked log events. LogRobust~\cite{Zhang2019LogRobust} addresses unstable log data by learning template representations robust to evolving vocabularies. LogOW~\cite{LogOW} extends detection to open-world settings where unseen templates appear at test time, and PleLog~\cite{PleLog} reduces annotation cost with semi-supervised probabilistic label estimation. These methods achieve high accuracy and low inference latency, but their output is a binary label: as illustrated in Fig.~\ref{fig:traditional_work}, the operator receives no account of the underlying cause and must inspect the raw logs manually. Surveys of the field~\cite{He2017LogADSurvey} and critical analyses of the common benchmarks~\cite{LogDatasets} further note that detection quality is often dataset-dependent, which motivates our cross-dataset analysis (Section~\ref{sect:ablation}).
+% 回顾日志异常检测的发展历程
+Log anomaly detection has been studied for nearly two decades. 
+% 介绍早期控制台日志挖掘方法
+Early work applied data-mining techniques directly to console logs: Xu et al.~\cite{Xu2009ConsoleLogs} mined console logs with principal component analysis to detect large-scale system problems, establishing the premise that log sequences carry diagnosable signals. With the availability of labeled corpora~\cite{Loghub,LogDatasets}, the field shifted to learned sequence models. DeepLog~\cite{DeepLog} models normal log sequences with an LSTM and flags deviations from predicted event distributions. LogAnomaly~\cite{LogAnomaly} incorporates semantic embeddings of templates via \texttt{template2vec} to detect both sequential and quantitative anomalies, while LogBERT~\cite{LogBert} employs a Transformer pretrained on masked log events. LogRobust~\cite{Zhang2019LogRobust} addresses unstable log data by learning template representations robust to evolving vocabularies. LogOW~\cite{LogOW} extends detection to open-world settings where unseen templates appear at test time, and PleLog~\cite{PleLog} reduces annotation cost with semi-supervised probabilistic label estimation. These methods achieve high accuracy and low inference latency, but their output is a binary label: as illustrated in Fig.~\ref{fig:traditional_work}, the operator receives no account of the underlying cause and must inspect the raw logs manually. Surveys of the field~\cite{He2017LogADSurvey} and critical analyses of the common benchmarks~\cite{LogDatasets} further note that detection quality is often dataset-dependent, which motivates our cross-dataset analysis (Section~\ref{sect:ablation}).
 
+% 开始环境 figure
 \begin{figure}[tbh]
+    % 将内容居中
     \centering
+    % 插入图片 traditional.pdf
     \includegraphics[width=0.65\linewidth]{traditional.pdf}
+    % 说明图表内容
     \caption{Traditional workflow of log anomaly detection}
+    % 定义交叉引用标记 fig:traditional_work
     \label{fig:traditional_work}
+% 结束环境 figure
 \end{figure}
 
-A separate line of work targets interpretability within non-LLM settings. FedXLog~\cite{FedXLog} builds a federated and lightweight framework for heterogeneous logs in distributed environments, where explainability is enhanced through gradient-trajectory aggregation and hash feature alignment. Unlike ours, such methods derive explanations from the parameter-aggregation process and target distributed federated settings; they do not yield natural-language rationales tied to individual anomalies under local deployment.
+% 梳理非大模型方法的可解释性研究
+A separate line of work targets interpretability within non-LLM settings. 
+% 介绍FedXLog的轻量级联邦框架
+FedXLog~\cite{FedXLog} builds a federated and lightweight framework for heterogeneous logs in distributed environments, where explainability is enhanced through gradient-trajectory aggregation and hash feature alignment. Unlike ours, such methods derive explanations from the parameter-aggregation process and target distributed federated settings; 
+% 指出现有方法缺少针对单次异常的自然语言解释
+they do not yield natural-language rationales tied to individual anomalies under local deployment.
 
+% 设置小节标题 LLM-based log analysis
 \subsection{LLM-based log analysis}
 
-LLMs have recently been introduced to log analysis because their semantic understanding and natural-language generation can, in principle, produce both a verdict and a rationale. LogPrompt~\cite{LogPrompt} applies prompt engineering to online log analysis without task-specific training, but suffers from a well-documented false-positive explosion: benign deviations are classified as anomalies despite very high recall. LogRAG~\cite{LogRAG} augments a one-class classifier with retrieval from a domain knowledge base, yet hallucinated causal links and misinterpreted system states remain. LLM-LADE~\cite{LLM-LADE} fine-tunes an LLM for log anomaly detection with explanations, highlighting the value of task-specific adaptation. At the same time, the proliferation of capable open-weight models~\cite{qwen3technicalreport,Qwen3-5} has made local deployment a realistic goal for operators who cannot send logs to an external API. These approaches either rely on API-scale models, which are costly and latency-prone for streaming logs, or require domain knowledge that is not available for every system; none of them studies how far a reasoning teacher's capability can be compressed into a locally runnable student.
+% 说明大模型用于日志分析的原因
+LLMs have recently been introduced to log analysis because their semantic understanding and natural-language generation can, in principle, produce both a verdict and a rationale. 
+% 介绍LogPrompt的在线提示策略
+LogPrompt~\cite{LogPrompt} applies prompt engineering to online log analysis without task-specific training, but suffers from a well-documented false-positive explosion: benign deviations are classified as anomalies despite very high recall. 
+% 概述LogRAG如何结合单类分类与检索
+LogRAG~\cite{LogRAG} augments a one-class classifier with retrieval from a domain knowledge base, yet hallucinated causal links and misinterpreted system states remain. 
+% 介绍LLM-LADE的微调方案
+LLM-LADE~\cite{LLM-LADE} fine-tunes an LLM for log anomaly detection with explanations, highlighting the value of task-specific adaptation. At the same time, the proliferation of capable open-weight models~\cite{qwen3technicalreport,Qwen3-5} has made local deployment a realistic goal for operators who cannot send logs to an external API. These approaches either rely on API-scale models, which are costly and latency-prone for streaming logs, or require domain knowledge that is not available for every system; none of them studies how far a reasoning teacher's capability can be compressed into a locally runnable student.
 
+% 设置小节标题 Knowledge distillation and explainability
 \subsection{Knowledge distillation and explainability}
 
+% 说明知识蒸馏如何迁移教师能力
 Knowledge distillation transfers the behavior of a high-capacity \emph{teacher} to a compact \emph{student}~\cite{Hinton2015KD}, a technique demonstrated at scale by DistilBERT~\cite{Sanh2019DistilBERT}. Beyond soft labels, recent work distills \emph{rationales} so that the student inherits not only the decision but also the reasoning behind it. Chain-of-Thought (CoT) prompting elicits intermediate reasoning steps before a final answer~\cite{COT}, and CoT-style supervision has been used to improve small models in low-resource domains~\cite{COT-WISA}. Parameter-efficient adaptation further reduces cost: LoRA~\cite{LoRA} freezes the base weights and trains low-rank updates, and QLoRA~\cite{QLoRA} quantizes the frozen weights to 4-bit so that fine-tuning fits on a single consumer GPU.
 
-Evaluating the resulting explanations is non-trivial. Human annotation is expensive, so LLM-as-a-Judge~\cite{Zheng2023Judge} has been adopted to score generated text at scale, although known biases (position and verbosity preference) motivate complementing it with human ratings. LogIC builds on these strands: it distills both detection-relevant knowledge and CoT rationales from a reasoning teacher into a QLoRA-tuned student, and evaluates the explanations with automated and human judges.
+% 指出人工评价解释质量的难点
+Evaluating the resulting explanations is non-trivial. Human annotation is expensive, 
+% 介绍使用大模型进行自动评分的方法
+so LLM-as-a-Judge~\cite{Zheng2023Judge} has been adopted to score generated text at scale, 
+% 讨论位置和篇幅偏好带来的评审偏差
+although known biases (position and verbosity preference) motivate complementing it with human ratings. LogIC builds on these strands: it distills both detection-relevant knowledge and CoT rationales from a reasoning teacher into a QLoRA-tuned student, and evaluates the explanations with automated and human judges.

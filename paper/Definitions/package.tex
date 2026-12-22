@@ -8,43 +8,67 @@
 \usepackage{CJKutf8} % For Chinese font
 \usepackage{pifont} % For some special mark 
 \usepackage{bm} % Forr math enviroment bold format
-\usepackage{bbm} % For some math fancy characters
+\IfFileExists{bbm.sty}{\usepackage{bbm}}{} % For some math fancy characters
 \graphicspath{{./Definitions/}} % Use for import path the figures paper used
 
+% 允许在内部命令名中使用@
 \makeatletter
+% 初始化字体编码宏
 \def\T@n@@nc@d@ngM@cr@M@d{}
+% 初始化字体编码宏
 \def\LY@n@@nc@d@ngM@cr@M@d{}
+% 恢复@的普通字符含义
 \makeatother
 
 \let\orignewcommand\newcommand  % Store the original \newcommand
 \let\newcommand\providecommand  % Make \newcommand behave like \providecommand
-\usepackage{verse}
+% 检测并按需加载verse宏包
+\IfFileExists{verse.sty}{\usepackage{verse}}{}
 \let\newcommand\orignewcommand  % Use the original `\newcommand` in future
+% 允许在内部命令名中使用@
 \makeatletter
-\renewcommand*{\theHpoemline}{\arabic{verse@envctr}.\arabic{poemline}} % Use the original definition from verse.sty
+\IfFileExists{verse.sty}{\renewcommand*{\theHpoemline}{\arabic{verse@envctr}.\arabic{poemline}}}{} % Use the original definition from verse.sty
+% 恢复@的普通字符含义
 \makeatother
 
 % Define a matrix envrioment
+% 创建临时排版盒
 \newsavebox\foobox
+% 定义排版命令 \slantbox
 \newcommand{\slantbox}[2][.2]{\mbox{%
+        % 保存待倾斜的内容
         \sbox{\foobox}{#2}%
+        % 预留排版盒宽度
         \hskip\wd\foobox
+        % 保存图形状态
         \pdfsave
+        % 设置倾斜变换矩阵
         \pdfsetmatrix{1 0 #1 1}%
+        % 向左叠放排版盒
         \llap{\usebox{\foobox}}%
+        % 恢复图形状态
         \pdfrestore
+% 结束当前参数分组
 }}
 
 %\setlength{\fboxsep}{0cm}
 
 % Define triangledown mark
+% 保存原始倒三角符号
 \let\oldblacktriangledown\blacktriangledown
 
 % Define italic In, Max
+% 定义排版命令 \mmathit
 \newcommand{\mmathit}[1]{
+  % 按数学运算符选择斜体格式
   \ifthenelse{\equal{#1}{\ln}}{\mathit{ln}}{
+    % 按数学运算符选择斜体格式
     \ifthenelse{\equal{#1}{\max}}{\mathit{max}}{\mathit{#1}}
+  % 结束当前参数分组
   }
+% 结束当前参数分组
 }
+% 恢复@的普通字符含义
 \makeatother
+% 保护脚注命令以便在移动参数中使用
 \robustify{\footnote}

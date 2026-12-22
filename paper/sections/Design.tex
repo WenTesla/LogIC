@@ -1,55 +1,88 @@
 % 不变
+% 介绍LogIC的开发流程
 % We now elaborate on the development pipeline of \textsc{LogIC}, a specialized language model tailored for log anomaly detection. 
+% 结合示意图划分处理阶段
 % As shown in Fig.~\ref{fig:Design}, the pipeline consists of three components: \textbf{data preprocessing}, \textbf{offline Stage}, and \textbf{online Stage}.
 
+% 开始环境 figure*
 % \begin{figure*}[thb]
+    % 将内容居中
 %     \centering
 %     \scriptsize          % 缩小字号
     % \vspace{-4pt}        % 往上提
 
 % \setlength{\tabcolsep}{2.5pt}  % 收紧列间距
+% 插入图片 design.pdf
 % \includegraphics[width=1.0\linewidth]{design.pdf}
     % \vspace{-5pt}        % 往上提
 
+    % 说明图表内容
 %     \caption{Overview of the \textsc{LogIC} framework.}
+    % 定义交叉引用标记 fig:Design
 %     \label{fig:Design}
+% 结束环境 figure*
 % \end{figure*}
 
+% 设置小节标题 Data Preprocessing
 % \subsection{Data Preprocessing}
 % 使用最广泛使用的Drain3解析器进行日志解析--不变
+% 解析原始日志并去除噪声
 % Raw log streams are inherently unstructured and noisy. To mitigate this, we utilize Drain3~\cite{Drain3} to parse raw text into structured log events, distinguishing constant templates from dynamic variables. 
 % 分组
+% 按时间窗口聚合连续日志
 % Subsequently, consecutive parsed logs are aggregated into template sequences via a sliding window mechanism. 
 % 清洗
+% 限制序列长度以适应上下文窗口
 % To adhere to the context window constraints of the LLM, excessively long sequences are condensed.
 
+% 设置小节标题 Distillation and Fine-Tuning
 % \subsection{Distillation and Fine-Tuning}
+% 说明学生模型的训练目标
 % This stage is the core of \textsc{LogIC}. It aims to equip a small-parameter \emph{Student LLM} with both (i) strong discriminative ability for anomaly detection and (ii) generative reasoning for human-readable explanations. 
 
+% 采用统一模型处理多项任务
 % Instead of training independent models or adopting a complex multi-stage pipeline, we formulate both objectives into a unified instruction-tuning framework. By mixing binary classification prompts and generative Chain-of-Thought (CoT) prompts in a single training corpus, the student model learns a shared representation space that mutually benefits discriminative pattern matching and semantic reasoning. This design draws on the idea that CoT reasoning can enhance the generalization ability of small models in low-resource domains\cite{COT-WISA}. We construct the mixed dataset from two distinct sources:
 
+% 设置段落标题 Anomaly Detection Instructions.
 % \paragraph{Anomaly Detection Instructions.} 
+% 构造序列分类样本
 % We construct sequence classification samples using log sequences $S$ and their corresponding ground-truth labels $y \in \{\text{Normal}, \text{Anomaly}\}$. 
 
+% 设置段落标题 Explainability Distillation Instructions.
 % \paragraph{Explainability Distillation Instructions.} 
+% 为学生模型构造推理监督
 % To endow the student LLM with interpretability and reasoning abilities without relying on expensive human annotations, we leverage a Powerful reasoning model \emph{Teacher LLM}, DeepSeek-R1~\cite{DeepSeek-R1}, to act as a root-cause analyst. 
+% 由教师模型分析异常序列
 % Given anomalous logs $S_{anomaly}$, the teacher utilizes its native reasoning capabilities to generate interpretation $T_{explanation}$, CoT traces $T_{cot}$, and potential resolutions $T_{resolutions}$. 
+% 说明生成推理过程时的质量要求
 % This generation process was carefully designed to ensure that the content was both contextually relevant and diverse.
 
+% 设置段落标题 Fine-tuning via QLoRA.
 % \paragraph{Fine-tuning via QLoRA.}
+% 合并并打乱两类指令样本
 % The two sets of instruction samples are combined, randomly shuffled, and used to fine-tune the student model simultaneously via QLoRA~\cite{QLoRA}. 
+% 定义混合数据的三元组结构
 % This mixed dataset comprises a series of triplets $\{x_i, y_i, I_i\}$, where $x_i$ represents the input log sequence, $y_i$ denotes the expected output text (either a binary label or a detailed CoT explanation), and $I_i$ is the corresponding task instruction.
 
+% 说明模型优化目标
 % The primary objective of this process is to optimize an LLM (denoted as M), enabling it to generate the output sequence by modeling the relationship $y_i = M(x_i, I_i)$.
+% 拼接指令与输入序列
 % To facilitate this, we concatenate the instruction $I_i$ and the input sequence $x_i$ before feeding them into model M. The fine-tuning process aims to minimize the error between the model’s output and the actual diagnoses by minimizing a loss function L, defined as
+% 开始环境 equation
 % \begin{equation}
+% 最小化训练样本的平均损失
 % \theta^{*}=\arg\min_{\theta}\frac{1}{N}\sum_{i=1}^{N}\mathcal{L}\left(M_{\theta}(x_{i},I_{i}),y_{i}\right)
+% 结束环境 equation
 % \end{equation}
+% 解释损失函数中的参数和样本数
 % where $\theta$ represents the model parameters, N is the number of training samples, and $M_\theta(xi, Ii)$ denotes the model’s predicted output given input $x_i$ and instruction $I_i$.
 
 
+% 设置小节标题 Online Stage
 % \subsection{Online Stage}
+% 说明在线日志的预处理流程
 % During deployment, each incoming log stream is processed by the same preprocessing pipeline and then fed into the distilled student model. 
+% 先预测标签再为异常生成解释
 % The model first predicts an anomaly label. When an anomaly is detected, it additionally generates an explanation (e.g., \textit{Why} and CoT-style rationale) to assist operators in incident triage. 
 
 

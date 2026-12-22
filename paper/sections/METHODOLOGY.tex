@@ -1,65 +1,118 @@
+% 引出四个实验问题
 To systematically evaluate the proposed framework, we address the following research questions:
+% 开始环境 itemize
 \begin{itemize}
+    % 比较LogIC与基线的检测能力
     \item \textbf{RQ1: Detection Performance.} How does \textsc{LogIC} perform in log anomaly detection compared to state-of-the-art deep learning methods and existing LLM-based approaches?
+    % 考察组件贡献及泛化能力
     \item \textbf{RQ2: Ablation and Generalization.} Which components of LogIC are responsible for the gains, and do the learned patterns transfer across datasets and prompting strategies?
+    % 检验蒸馏后解释的忠实性
     \item \textbf{RQ3: Explanation Faithfulness.} After distillation and fine-tuning, do the small models produce explanations that are faithful and useful, as judged by both LLMs and humans?
+    % 评估部署成本与效率
     \item \textbf{RQ4: Efficiency and Deployment.} What are the parameter, latency, and memory costs of the distilled models, and are they practical on consumer-grade hardware?
+% 结束环境 itemize
 \end{itemize}
 
+% 设置小节标题 Datasets
 \subsection{Datasets}
 
+% 说明公开日志数据的来源
 We conduct our experiments on widely-used open datasets from LogHub~\cite{Loghub}\footnote{\url{https://github.com/logpai/loghub}}. Each log entry is labeled as normal or anomalous.
 
-\textbf{BGL}~\cite{BGL} is collected from a supercomputing system at Lawrence Livermore National Labs (LLNL). It contains 4,747,963 logs, of which 348,460 are labeled anomalous (7.34\%).
+% 介绍HDFS分布式文件系统日志
+\textbf{HDFS}~\cite{Loghub} records distributed file system operations. We group events by block identifier and use the ground-truth label of each block. 
+Each session contributes one prediction. Its input contains distinct event templates, so event counts and temporal order are unavailable.
 
-\textbf{Spirit}~\cite{BGL} is aggregated from the Spirit supercomputing system at Sandia National Labs. We use the first 5 million log lines, containing 764,500 anomalous instances (15.29\%).
 
-\textbf{HDFS}~\cite{Loghub} records job execution on a distributed computing cluster and is labeled at the block level. It is included to test whether the framework transfers from supercomputing to distributed-system logs. \emph{Results for HDFS are still being collected; the tables in this version reserve placeholder columns (marked ``TBD'') and will be filled after the experiments are run.}
+% 介绍BGL超级计算机日志
+\textbf{BGL}~\cite{BGL} is collected from a supercomputing system at Lawrence Livermore National Labs (LLNL). 
+It contains 4,747,963 logs, of which 348,460 are labeled anomalous (7.34\%).
 
-Although our approach processes textual sequences, for fair comparison with sequence-based deep learning methods we uniformly evaluate all methods at the sequence level. We follow common practice and partition log sequences using a non-overlapping sliding window of size 60 for all methods. We select the first 70\% of each dataset by timestamp for training and use the remaining 30\% for testing. For HDFS, the block-level ground truth will be aligned to the sequence level by mapping each sequence to the label of its dominant block, and this alignment will be documented with the released results.
+% 介绍Spirit超级计算机日志
+\textbf{Spirit}~\cite{BGL} is aggregated from the Spirit supercomputing system at Sandia National Labs. 
+We use the first 5 million log lines, containing 764,500 anomalous instances (15.29\%).
 
+
+% 说明窗口划分及数据切分规则
+The HDFS prompt study covers all 575,061 blocks (16,838 anomalous). We report these full-corpus results separately from held-out evaluations.
+For BGL and Spirit, we use non-overlapping windows of 60 log entries and split each dataset chronologically into 70\% for training and 30\% for testing. 
+
+% 设置小节标题 Baselines
 \subsection{Baselines}
 
+% 概括两类基线方法
 We compare \textsc{LogIC} against two complementary lines of work, chosen to cover both ends of the design spectrum. The first line learns compact, task-specific detectors from historical logs and represents the established paradigm in this field; the second reuses general-purpose LLMs without such training and represents the recent alternative. Comparing against both lets us assess whether a distilled LLM can match the accuracy of dedicated detectors while retaining the flexibility of prompted models.
 
+% 说明深度学习模型如何学习日志模式
 \textbf{DL-based methods.} These models learn log patterns from training data and form the dominant line of prior work.
+% 开始环境 itemize
 \begin{itemize}
+    % 介绍DeepLog的LSTM建模方式
     \item \textbf{DeepLog}~\cite{DeepLog} uses an LSTM to model normal log sequences as a natural-language sequence and detects deviations from the predicted next event.
+    % 介绍LogAnomaly的模板序列表示
     \item \textbf{LogAnomaly}~\cite{LogAnomaly} builds template semantic embeddings with \texttt{template2vec} to detect sequential and quantitative anomalies simultaneously.
+    % 介绍LogBERT的预训练方法
     \item \textbf{LogBERT}~\cite{LogBert} pretrains a BERT-style Transformer on masked log events and detects anomalies through masked-event prediction.
+    % 介绍LogOW对开放环境和冷启动的处理
     \item \textbf{LogOW}~\cite{LogOW} addresses open-world and cold-start settings with a semi-supervised model that combines anomaly scores and uncertainty estimates.
+% 结束环境 itemize
 \end{itemize}
 
+% 引出无需专用检测器的方法
 In contrast to these dedicated detectors, the second line avoids task-specific training altogether and instead exploits the general knowledge already encoded in pretrained LLMs.
 
+% 概述大模型提示方法
 \textbf{LLM-based methods.} These approaches rely on prompting or retrieval at inference time rather than learned task parameters.
+% 开始环境 itemize
 \begin{itemize}
+    % 介绍LogPrompt的提示工程
     \item \textbf{LogPrompt}~\cite{LogPrompt} applies prompt engineering to online log analysis without task-specific training.
+    % 介绍LogRAG的分类与检索机制
     \item \textbf{LogRAG}~\cite{LogRAG} combines a one-class classifier with retrieval-augmented generation to re-evaluate suspicious logs.
+% 结束环境 itemize
 \end{itemize}
 
+% 比较LogIC与两类基线的共同点
 \textsc{LogIC} sits between these two lines: like the first, it adapts a model to the target domain through training, but like the second, it starts from an LLM and produces free-form explanations in addition to a verdict.
 
+% 设置小节标题 Evaluation metrics
 \subsection{Evaluation metrics}
 
+% 定义检测指标并介绍精确率
 For detection we report Precision ($P$), Recall ($R$), and F1-score. Let $TP$, $FP$, and $FN$ denote true positives, false positives, and false negatives. Precision is the fraction of predicted anomalies that are correct:
+% 开始环境 equation
 \begin{equation}
+    % 计算预测异常中真正异常的比例
     P = \frac{TP}{TP + FP}.
+% 结束环境 equation
 \end{equation}
+% 解释召回率的含义
 Recall is the fraction of true anomalies that are found:
+% 开始环境 equation
 \begin{equation}
+    % 计算实际异常中被发现的比例
     R = \frac{TP}{TP + FN}.
+% 结束环境 equation
 \end{equation}
+% 说明F1对精确率和召回率的权衡
 F1 is their harmonic mean, balancing the two:
+% 开始环境 equation
 \begin{equation}
+    % 计算精确率和召回率的调和平均值
     F1 = \frac{2 \cdot P \cdot R}{P + R}.
+% 结束环境 equation
 \end{equation}
+% 使用五级量表评价解释质量
 For explanation quality we use a customized 5-point Likert scale with three dimensions---Usefulness, Readability, and Reasoning Ability---detailed in Section~\ref{sect:explanation}. For deployment we report parameter count, inference latency, GPU memory, and training time (Section~\ref{sect:efficiency}).
 
+% 设置小节标题 Reproducibility settings
 \subsection{Reproducibility settings}
 
-All experiments are conducted on a workstation with an i9-12900K CPU and a single NVIDIA GeForce RTX 3090 GPU with 24\,GB VRAM. The software environment is Python 3.10, CUDA 12.4, and the Unsloth framework~\cite{unsloth} for efficient QLoRA fine-tuning and 4-bit quantization.
+% 列出本地实验的硬件配置
+Local experiments are conducted on a workstation with an i9-12900K CPU and a single NVIDIA GeForce RTX 3090 GPU with 24\,GB VRAM. The software environment is Python 3.10, CUDA 12.4, and the Unsloth framework~\cite{unsloth} for efficient QLoRA fine-tuning and 4-bit quantization.
 
-We experiment with the open-source Qwen3 and Qwen3.5 series\footnote{\url{https://www.modelscope.cn/collections/Qwen/Qwen35}}, including Qwen3-0.6B, Qwen3-4B, Qwen3-8B, and Qwen3.5-2B. For QLoRA we explore $r \in \{16, 32\}$ and $\alpha \in \{32, 64\}$. All models are fine-tuned for 2 epochs with AdamW, initial learning rate 1e-4, batch size 24 with gradient accumulation, a linear warm-up ratio of 0.1, and cosine learning-rate decay.
+% 说明Qwen模型与训练配置
+We experiment with the open-source Qwen3 and Qwen3.5 series\footnote{\url{https://www.modelscope.cn/collections/Qwen/Qwen35}}, including Qwen3-0.6B, Qwen3-4B, Qwen3-8B, and Qwen3.5-2B. For QLoRA we explore $r \in \{16, 32\}$ and $\alpha \in \{32, 64\}$. The LogIC students are fine-tuned for 2 epochs with AdamW, initial learning rate 1e-4, batch size 24 with gradient accumulation, a linear warm-up ratio of 0.1, and cosine learning-rate decay.
 
+% 说明纳入0.6B模型的原因
 A note on model scale is warranted. Qwen3-0.6B was included in the evaluation but could not follow the structured instruction format: it either produced free-form text or omitted the verdict, so no valid detection output could be extracted. We therefore mark its metrics as not applicable (``--'') in all tables rather than as zero, since no valid prediction exists to evaluate. This is not an implementation artifact but a capability limitation of that scale, and it establishes a lower bound on the model size for which this framework is viable.

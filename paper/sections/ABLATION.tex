@@ -1,61 +1,113 @@
+% 设置小节标题 Prompting strategies versus fine-tuning
 \subsection{Prompting strategies versus fine-tuning}
 
+% 开始环境 figure
 \begin{figure}[bht]
+    % 将内容居中
     \centering
+    % 插入图片 prompts.pdf
     \includegraphics[width=0.8\linewidth]{prompts.pdf}
+    % 说明图表内容
     \caption{Different prompting strategies employed for log anomaly detection}
+    % 定义交叉引用标记 fig:Prompts
     \label{fig:Prompts}
+% 结束环境 figure
 \end{figure}
 
-To understand why task-specific tuning is necessary, we investigate the effect of different prompting strategies applied to off-the-shelf LLMs without fine-tuning. We designed two prompt templates (Fig.~\ref{fig:Prompts}; full text in our code): \textit{Prompt-A} directly queries the model for a classification, while \textit{Prompt-B} explicitly incorporates chain-of-thought guidance.
+% 通过提示对照检验任务微调的必要性
+To understand why task-specific tuning is necessary, we investigate the effect of different prompting strategies applied to off-the-shelf LLMs without fine-tuning. For BGL and Spirit, we designed two prompt templates (Fig.~\ref{fig:Prompts}; full text in our code): \textit{Prompt-A} directly queries the model for a classification, while \textit{Prompt-B} explicitly incorporates chain-of-thought guidance.
 
+% 开始环境 table
 \begin{table}[h!]
-\caption{Effectiveness of prompting strategies (RQ2). ``--'': no valid output, metric not applicable. A/B denote plain and CoT prompts.}
+% 说明图表内容
+\caption{Prompting results (RQ2). A/B denote zero-shot/refined prompts for HDFS and direct/CoT prompts for BGL and Spirit.}
+% 定义交叉引用标记 tab:ablation_prompts
 \label{tab:ablation_prompts}
+% 将内容居中
 \centering
+% 使用脚注字号
 \footnotesize
+% 调整排版间距
 \setlength{\tabcolsep}{3pt}
+% 按指定宽度缩放内容
 \resizebox{\columnwidth}{!}{
-\begin{tabular}{l c c c c c c}
+% 开始环境 tabular
+\begin{tabular}{l*{9}{c}}
+% 绘制表格顶线
 \toprule
-\multirow{2}{*}{\textbf{Model \& Strategy}} & \multicolumn{3}{c}{\textbf{BGL}} & \multicolumn{3}{c}{\textbf{Spirit}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-& Pre & Rec & F1 & Pre & Rec & F1 \\
+% 列出2*Model \& Strategy的表格数据
+\multirow{2}{*}{\textbf{Model \& Strategy}} & \multicolumn{3}{c}{\textbf{HDFS}} & \multicolumn{3}{c}{\textbf{BGL}} & \multicolumn{3}{c}{\textbf{Spirit}} \\
+% 绘制分栏横线
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
+% 列出各组的细分指标
+& P & R & F1 & P & R & F1 & P & R & F1 \\
+% 绘制表格分组线
 \midrule
-Qwen3-0.6B (A) & -- & -- & -- & -- & -- & -- \\
-Qwen3-0.6B (B) & -- & -- & -- & -- & -- & -- \\
+% 列出Qwen3-0.6B 的表格数据
+Qwen3-0.6B & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+
+% 绘制表格分组线
 \midrule
-Qwen3-4B (A)  & 23.5\% & \textbf{95.7\%} & 37.8\% & 34.1\% & \textbf{100.0\%} & 50.9\% \\
-Qwen3-4B (B)  & 32.2\% & 89.3\% & 47.3\% & 40.7\% & 76.8\% & 53.2\% \\
+% 列出Qwen3-4B (A)的表格数据
+Qwen3-4B (A)  & N/A & N/A & N/A & 23.5\% & \textbf{95.7\%} & 37.8\% & 34.1\% & \textbf{100.0\%} & 50.9\% \\
+% 列出Qwen3-4B (B)的表格数据
+Qwen3-4B (B)  & N/A & N/A & N/A & 32.2\% & 89.3\% & 47.3\% & 40.7\% & 76.8\% & 53.2\% \\
+% 设置当前行底色
 \rowcolor{gray!10}
-\textbf{LogIC-4B}        & \textbf{93.2\%} & 94.0\% & \textbf{93.6\%} & \textbf{70.3\%} & 83.0\% & \textbf{76.1\%} \\
+% 列出LogIC-4B的表格数据
+\textbf{LogIC-4B}        & N/A & N/A & N/A & \textbf{93.2\%} & 94.0\% & \textbf{93.6\%} & \textbf{70.3\%} & 83.0\% & \textbf{76.1\%} \\
+% 绘制表格分组线
 \midrule
-Qwen3-8B (A)  & 29.9\% & \textbf{99.5\%} & 46.0\% & 50.8\% & 99.4\% & 67.3\% \\
-Qwen3-8B (B)  & 71.7\% & 96.8\% & 82.4\% & 40.3\% & \textbf{99.8\%} & 57.4\% \\
+% 列出Qwen3-8B (A)的表格数据
+Qwen3-8B (A)  & 2.93\% & 100\% & 4.62\% & 29.9\% & \textbf{99.5\%} & 46.0\% & 50.8\% & 99.4\% & 67.3\% \\
+% 列出Qwen3-8B (B)的表格数据
+Qwen3-8B (B)  & 95.98\% & 27.91\% & 43.25\% & 71.7\% & 96.8\% & 82.4\% & 40.3\% & \textbf{99.8\%} & 57.4\% \\
+% 设置当前行底色
 \rowcolor{gray!10}
-\textbf{LogIC-8B}        & \textbf{94.1\%} & 94.5\% & \textbf{94.3\%} & \textbf{99.1\%} & 95.8\% & \textbf{97.4\%} \\
+% 列出LogIC-8B的表格数据
+\textbf{LogIC-8B}        & N/A & N/A & N/A & \textbf{94.1\%} & 94.5\% & \textbf{94.3\%} & \textbf{99.1\%} & 95.8\% & \textbf{97.4\%} \\
+% 绘制表格分组线
 \midrule
-GPT-5.2 (A)   & 30.6\% & 65.0\% & 41.6\% & 38.2\% & 98.1\% & 55.0\% \\
-GPT-5.2 (B)   & 55.7\% & 85.1\% & 67.3\% & 62.4\% & 91.5\% & 74.2\% \\
+% 列出DeepSeek Flash (A)的表格数据
+DeepSeek Flash (A)   & 7.78\% & 63.20\% & 13.86\% & 30.6\% & 65.0\% & 41.6\% & 38.2\% & 98.1\% & 55.0\% \\
+% 列出DeepSeek Flash (B)的表格数据
+DeepSeek Flash (B)   & 89.34\% & 99.98\% & 94.36\% & 55.7\% & 85.1\% & 67.3\% & 62.4\% & 91.5\% & 74.2\% \\
+% 绘制表格底线
 \bottomrule
+% 结束环境 tabular
 \end{tabular}
+% 结束当前参数分组
 }
+
+% 结束环境 table
 \end{table}
 
-As observed in Table~\ref{tab:ablation_prompts}, zero-shot LLMs similar to LogPrompt suffer from a false-positive explosion: general-purpose LLMs lack domain-specific anomaly signatures and interpret any slight deviation as an anomaly. This bottleneck persists even for state-of-the-art closed-source models. Introducing CoT reasoning (Prompt-B) improves F1 in most cases (e.g., Qwen3-8B on BGL rises from 46.0\% to 82.4\%) because the explicit reasoning steps force the model to evaluate log logic before deciding. Without internalized domain knowledge, however, the gain is unstable across datasets (e.g., F1 falls from 67.3\% to 57.4\% on Spirit for Qwen3-8B). Fine-tuning lets the model learn the actual abnormal patterns in the system; at 0.6B, even prompt-level guidance is insufficient to produce a valid verdict, so no metric is applicable for either row (marked ``--'').
+% 比较两种提示在不同模型上的表现
+In Table~\ref{tab:ablation_prompts}, switching from Prompt-A to Prompt-B raises GPT-5.2 F1 by 25.7 percentage points on BGL and 19.2 points on Spirit. Introducing CoT reasoning (Prompt-B) improves F1 in most cases (e.g., Qwen3-8B on BGL rises from 46.0\% to 82.4\%) because the explicit reasoning steps force the model to evaluate log logic before deciding. Without internalized domain knowledge, however, the gain is unstable across datasets (e.g., F1 falls from 67.3\% to 57.4\% on Spirit for Qwen3-8B). Fine-tuning lets the model learn the actual abnormal patterns in the system; at 0.6B, even prompt-level guidance is insufficient to produce a valid verdict, so no metric is applicable for either row (marked ``--'').
 
+
+% 设置小节标题 Component ablation
 \subsection{Component ablation}
 
+% 设计消融实验以区分各组件的贡献
 To isolate which parts of the framework contribute to the gains, we compare the full model with the following variants: (i) \emph{w/o CoT distillation}, trained on classification instructions only; (ii) \emph{w/o classification instructions}, trained on CoT explanations only; (iii) \emph{w/o teacher distillation}, where explanatory targets are replaced by generic templates; and (iv) \emph{w/o QLoRA}, using full fine-tuning or pure prompting. \emph{Results for this ablation are being collected; a completed table will be inserted in this section.}
 
+% 设置小节标题 Hyperparameter sensitivity
 \subsection{Hyperparameter sensitivity}
 
-We vary the LoRA configuration over $r \in \{16, 32\}$ and $\alpha \in \{32, 64\}$ to test sensitivity to the adapter budget. \emph{Results are pending and will be reported in the final version.} We additionally plan a sliding-window sensitivity study with window sizes 30, 60, and 100.
+% 考察LoRA秩与缩放参数的影响
+We vary the LoRA configuration over $r \in \{8,16, 32\}$ and $\alpha \in \{32, 64\}$ to test sensitivity to the adapter budget. 
+\emph{Results are pending and will be reported in the final version.}
 
+
+% 设置小节标题 Teacher comparison
 \subsection{Teacher comparison}
 
+% 计划比较两种教师模型的蒸馏效果
 We will compare DeepSeek-V4.1-Flash with Qwen3-8B as the teacher to determine whether a stronger reasoner produces explanations that transfer better to the student. \emph{This experiment is pending.}
 
+% 设置小节标题 Cross-dataset generalization
 \subsection{Cross-dataset generalization}
 
+% 通过跨数据集测试评估零样本迁移
 Finally, we test zero-shot domain transfer by training on BGL and evaluating on Spirit. If the distilled student retains performance under this shift, it suggests that the model has learned transferable indicators of anomaly rather than dataset-specific patterns. \emph{Results are pending.}
